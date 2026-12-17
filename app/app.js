@@ -3,6 +3,7 @@ import ICONS from "./icons.js";
 const PORTFOLIO = "https://firestore.googleapis.com/v1/projects/kairos-portfolio/databases/(default)/documents/portfolio/main";
 const FIREBASE = "https://www.gstatic.com/firebasejs/13.2.0/";
 const INSIDE_CLAUDE = Boolean(window.claude) || /claude/.test(location.hostname);
+const VERSION = 5;
 const PAGE = 24;
 const MAX_DAYS = 7;   // jobs posted longer ago than this are hidden, unless you applied
 
@@ -205,7 +206,7 @@ function drawTop() {
   $("learn").hidden = !gaps.length; $("learn-list").replaceChildren(...gaps.map(([s, n]) => el("span", "miss", `${s} ${n}`)));
   const t = folio.saved && new Date(folio.saved);
   $("sync-note").textContent = (t && !isNaN(t) ? `Synced with the portfolio saved ${t.toLocaleDateString([], { month: "long", day: "numeric" })}. ` : "") + (folio.changes || "Change a skill, a project or Open to work there and this app follows.");
-  $("place").textContent = folio.place; $("checked").textContent = info.checked ? "checked " + info.checked : "";
+  $("place").textContent = folio.place; $("checked").textContent = (info.checked ? "checked " + info.checked + " · " : "") + "version " + VERSION;
 }
 const recent = j => (j.posted || (j.found || "").slice(0, 10)) >= iso(new Date(Date.now() - MAX_DAYS * 864e5));
 function draw() { jobs = all; matchAll(); jobs = all.filter(j => recent(j) || j.status === "Applied"); drawTop(); drawJobs(); }
@@ -270,10 +271,26 @@ async function install() {
 /* ---------- alerts when the app is closed ---------- */
 const SECRETS = "https://github.com/Kairos-025/job-radar/settings/secrets/actions/new";
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-async function turnOnAlerts() {
+const within = (job, ms, why) => Promise.race([job, new Promise((_, no) => setTimeout(() => no(new Error(why)), ms))]);
+const isSamsung = /samsungbrowser/i.test(navigator.userAgent);
+function alertHelp(title, steps, note) {
+  $("install-title").textContent = title;
+  $("install-steps").replaceChildren(...steps.map(t => el("li", "", t)));
+  $("install-note").textContent = note;
+  $("install-actions").replaceChildren(button("btn solid", "Try again", "notifications", () => { $("install").close(); turnOnAlerts(); }), button("btn", "Close", null, () => $("install").close()));
+  if (!$("install").open) $("install").showModal();
+}
+async function turnOnAlerts(e) {
+  const b = e?.currentTarget; if (b) { b.disabled = true; b.lastChild.textContent = "Working..."; }
   try {
-    if (await Notification.requestPermission() !== "granted") { toast("Alerts need your permission. Allow notifications for this app."); return drawSettings(); }
-    const reg = await navigator.serviceWorker.ready, pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+    const answer = await within(Notification.requestPermission(), 60000, "permission");
+    if (answer !== "granted") {
+      const browser = isSamsung ? "Samsung Internet" : "Chrome";
+      alertHelp("Your phone is blocking alerts", onApple ? ["Open Settings, then Notifications.", "Choose Job radar and allow notifications."] : ["Open your phone's Settings, then Apps.", "Choose Job radar, then Notifications, and allow them.", `Go back, choose ${browser}, then Notifications, and allow them too.`], `The phone answered "${answer}" without allowing them. Come back here after changing it.`);
+      return drawSettings();
+    }
+    await navigator.serviceWorker.register("sw.js");
+    const reg = await within(navigator.serviceWorker.ready, 15000, "background"), pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
     await (await reg.pushManager.getSubscription())?.unsubscribe();
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: await crypto.subtle.exportKey("raw", pair.publicKey) });
     const code = b64(new TextEncoder().encode(JSON.stringify({ sub: sub.toJSON(), key: (await crypto.subtle.exportKey("jwk", pair.privateKey)).d })));
@@ -284,7 +301,10 @@ async function turnOnAlerts() {
     const copy = button("btn solid", "Copy code", "notifications", async () => { try { await navigator.clipboard.writeText(code); copy.lastChild.textContent = "Copied"; } catch { toast("Copying was blocked. Try again."); } });
     $("install-actions").replaceChildren(copy, link("btn", "Open GitHub", "open_in_new", SECRETS), button("btn quiet", "Close", null, () => $("install").close()));
     $("install").showModal(); drawSettings();
-  } catch (e) { console.warn(e); toast("Alerts could not be turned on here. Check your connection and try again."); }
+  } catch (e) {
+    console.warn(e); drawSettings();
+    alertHelp("Alerts didn't turn on", ["Check that your phone is online.", "Close Job radar fully and open it again.", "Press Turn on once more."], `If it happens again, send a screenshot of this: ${e.name || "Error"}, ${String(e.message).slice(0, 120)}`);
+  }
 }
 
 /* ---------- settings ---------- */
@@ -301,7 +321,7 @@ async function drawSettings() {
   if ("PushManager" in window && "serviceWorker" in navigator) {
     const blocked = Notification.permission === "denied", sub = await navigator.serviceWorker.getRegistration().then(r => r?.pushManager.getSubscription()).catch(() => null);
     settingRow("Alerts on this device", blocked ? "Blocked. Allow notifications for this app in your device settings, then come back." : sub && saved.get("push", false) ? "Set up. New jobs arrive as notifications, even when the app is closed." : "New jobs arrive as notifications, even when the app is closed.",
-      ...(blocked ? [] : [button("copy", sub && saved.get("push", false) ? "Set up again" : "Turn on", "notifications", turnOnAlerts)]));
+      ...(blocked ? [button("copy", "How to fix", "settings", turnOnAlerts)] : [button("copy", sub && saved.get("push", false) ? "Set up again" : "Turn on", "notifications", turnOnAlerts)]));
   } else if (onApple && !installed()) settingRow("Alerts on this device", "Install the app first, then open it from your home screen to turn alerts on.");
   const phone = el("input"); phone.id = "phone"; phone.type = "tel"; phone.placeholder = "Phone number"; phone.setAttribute("aria-label", "Phone number for resumes"); phone.value = saved.get("phone", "");
   phone.oninput = () => saved.set("phone", phone.value.trim());
@@ -388,7 +408,9 @@ async function refresh() {
   draw(); alertNew(); route();
 }
 async function startAlone() {
-  navigator.serviceWorker?.register("sw.js").catch(() => {});
+  const hadOne = Boolean(navigator.serviceWorker?.controller);
+  navigator.serviceWorker?.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
+  navigator.serviceWorker?.addEventListener("controllerchange", () => { if (hadOne && !$("install").open) location.reload(); }, { once: true });
   extra = await fetch("data/extra.json").then(r => r.json()).catch(() => extra);
   await refresh(); drawSettings();
   if (saved.get("cloud", false)) signIn(false);
