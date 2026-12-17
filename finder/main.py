@@ -48,9 +48,16 @@ def device(d):
     return hashlib.sha256(d["sub"]["endpoint"].encode()).hexdigest()[:10]
 
 
+SLOTS = ("PUSH_ALERTS", "PUSH_ALERTS_PC")   # the phone's code and the computer's code
+
+
+def saved_codes():
+    return [code for slot in SLOTS for code in os.environ.get(slot, "").split()]
+
+
 def known_devices(old):
     """Which devices have a code saved, and whether the last alert reached them. None means no code is saved."""
-    codes = os.environ.get("PUSH_ALERTS", "").split()
+    codes = saved_codes()
     if not codes:
         return None
     names = []
@@ -66,10 +73,10 @@ REACHED = {}   # what happened to each device this run
 
 
 def push(title, body, link=""):
-    """Sends to every device whose code is in the PUSH_ALERTS secret, one code per line."""
+    """Sends to every device whose code is saved in one of the SLOTS secrets."""
     from pywebpush import webpush
     sent = 0
-    for code in os.environ.get("PUSH_ALERTS", "").split():
+    for code in saved_codes():
         name = "unreadable"
         try:
             d = json.loads(base64.urlsafe_b64decode(code + "=" * (-len(code) % 4)))
@@ -88,7 +95,7 @@ def push(title, body, link=""):
 
 
 def notify(jobs, now):
-    topic, devices = os.environ.get("NTFY_TOPIC"), os.environ.get("PUSH_ALERTS", "").strip()
+    topic, devices = os.environ.get("NTFY_TOPIC"), saved_codes()
     if not jobs or not (topic or devices):
         return False
     lines = [f"{j['title']}, {j['company']} ({j['place'].replace(', Canada', '')})" for j in jobs[:5]]
@@ -200,6 +207,7 @@ def run(now=None):
 def save(jobs, info, state):
     DATA.mkdir(parents=True, exist_ok=True)
     info = {k: v for k, v in info.items() if k != "jobs"}
+    info["slots"] = [slot for slot in SLOTS if os.environ.get(slot, "").strip()]
     body = ",\n".join(json.dumps(j, ensure_ascii=False) for j in jobs)
     (DATA / "jobs.json").write_text(json.dumps(info, ensure_ascii=False)[:-1] + ', "jobs": [\n' + body + "\n]}\n", "utf-8")
     (ROOT / "finder" / "state.json").write_text(json.dumps(state, ensure_ascii=False), "utf-8")

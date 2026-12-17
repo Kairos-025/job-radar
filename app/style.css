@@ -347,6 +347,16 @@ a.now-item:hover { border-color: var(--fg); transform: translateY(-2px); }
 .r-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 28px; align-items: start; margin-top: 28px; }
 .r-side { display: grid; gap: 16px; }
 .r-side .now-item p + p { margin-top: 8px; }
+.writing { margin-top: 28px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 28px; max-width: 620px; }
+.writing b { font-family: var(--font-display); font-weight: 500; font-size: 18px; }
+.writing p { color: var(--muted); margin: 8px 0 0; }
+.writing::after { content: ""; display: block; height: 2px; margin-top: 22px; background: var(--fg); transform-origin: 0 50%; animation: writing 2.4s ease-in-out infinite; }
+@keyframes writing { 0% { transform: scaleX(0); } 60%, 100% { transform: scaleX(1); opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .writing::after { animation: none; } }
+.r-side textarea { width: 100%; margin: 12px 0; font: 16px/1.4 var(--font-body); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; resize: vertical; }
+.r-side .btn, .r-side .actions { margin-top: 12px; }
+.r-side textarea + .btn { margin-top: 0; }
+.r-side .actions .btn { margin-top: 0; }
 .r-frame { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .sheet { width: 816px; height: 1056px; padding: 45px 48px 40px; background: #fff; color: #000; font: 13.3px/1.2 "LM", Georgia, serif; transform-origin: 0 0; overflow: hidden; }
 .sheet a { color: #000; text-decoration: none; }

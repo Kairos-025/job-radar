@@ -34,6 +34,7 @@ jobs:
         run: python finder/main.py
         env:
           PUSH_ALERTS: ${{ secrets.PUSH_ALERTS }}
+          PUSH_ALERTS_PC: ${{ secrets.PUSH_ALERTS_PC }}
           TEST_ALERT: ${{ inputs.test_alert }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           ADZUNA_ID: ${{ secrets.ADZUNA_ID }}

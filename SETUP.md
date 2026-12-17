@@ -38,9 +38,16 @@ The first run starts by itself when you push and fails, because Pages isn't on y
 
 If the app later shows **Fix alerts**, the old code stopped working. Press it, then paste the new code over the old one.
 
-For a second device, edit the secret and put each code on its own line. The code works like a password, so don't share it.
+A computer works the same way, but its secret is named `PUSH_ALERTS_PC`, so it never replaces the phone's code. The app shows the right name. Each code works like a password, so don't share it.
 
-## 5. Same marks on every device (optional)
+## 5. Endless resumes (optional)
+
+1. Open `aistudio.google.com/apikey`, sign in, and press **Create API key**. Don't add billing, so it stays free.
+2. In the app, open **Settings > AI resume writer**, paste the key, and press **Save**.
+
+The key stays on that device. Never put it in this repository or share it. On the free plan, Google may use what it receives to improve its products, so the app sends only the job and your portfolio facts, never your phone number or email.
+
+## 6. Same marks on every device (optional)
 
 In the Firebase console for `kairos-portfolio`, open **Firestore > Rules** and add this next to your existing rules, inside `match /databases/{database}/documents { ... }`:
 
@@ -53,7 +60,7 @@ match /radar/marks {
 
 Publish, then press **Sign in** in the app's settings.
 
-## 6. More jobs (optional)
+## 7. More jobs (optional)
 
 The list and company boards are mostly internships and big companies. For part-time, junior and local jobs across Canada, get a free key at `developer.adzuna.com` and add two more secrets: `ADZUNA_ID` and `ADZUNA_KEY`.
 
@@ -63,7 +70,7 @@ The list and company boards are mostly internships and big companies. For part-t
 |---|---|
 | Companies to watch | `finder/companies.json` |
 | Job types, hours, fields, skills it knows | the lists at the top of `finder/rules.py` |
-| What resumes say, and the different ways they say it | `app/data/bank.json` |
+| The facts resumes may use, and the standard lines | `app/data/bank.json` |
 | Course skills used for matching | `app/data/extra.json` |
 | How many days back it looks (7) | `FRESH_DAYS` in `finder/main.py` and `MAX_DAYS` in `app/app.js` |
 | How often it runs | `cron` in `.github/workflows/radar.yml` |

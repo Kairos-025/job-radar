@@ -3,7 +3,7 @@ import ICONS from "./icons.js";
 const PORTFOLIO = "https://firestore.googleapis.com/v1/projects/kairos-portfolio/databases/(default)/documents/portfolio/main";
 const FIREBASE = "https://www.gstatic.com/firebasejs/13.2.0/";
 const INSIDE_CLAUDE = Boolean(window.claude) || /claude/.test(location.hostname);
-const VERSION = 8;
+const VERSION = 10;
 const PAGE = 24;
 const MAX_DAYS = 7;   // jobs posted longer ago than this are hidden, unless you applied
 
@@ -313,17 +313,31 @@ async function turnOnAlerts(e) {
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: await crypto.subtle.exportKey("raw", pair.publicKey) });
     const code = b64(new TextEncoder().encode(JSON.stringify({ sub: sub.toJSON(), key: (await crypto.subtle.exportKey("jwk", pair.privateKey)).d })));
     saved.set("push", true); saved.set("pushAt", Date.now());
-    const exists = Boolean(info.alerts);
+    const slot = onPhone ? "PUSH_ALERTS" : "PUSH_ALERTS_PC", exists = info.slots ? info.slots.includes(slot) : onPhone && Boolean(info.alerts);   // each device has its own spot, so one never replaces the other
     $("install-title").textContent = "One last step";
-    $("install-steps").replaceChildren(...["Press Copy code.", "Press Open GitHub and sign in if it asks.", ...(exists ? ["Paste the code into the empty box, then press Update secret."] : ["Name: PUSH_ALERTS", "Secret: paste the code, then press Add secret."])].map(t => el("li", "", t)));
+    $("install-steps").replaceChildren(...["Press Copy code.", "Press Open GitHub and sign in if it asks.", ...(exists ? ["Paste the code into the empty box, then press Update secret."] : ["Name: " + slot, "Secret: paste the code, then press Add secret."])].map(t => el("li", "", t)));
     $("install-note").textContent = "The code lets GitHub send alerts to this device. Treat it like a password and don't share it.";
     const copy = button("btn solid", "Copy code", "notifications", async () => { try { await navigator.clipboard.writeText(code); copy.lastChild.textContent = "Copied"; } catch { toast("Copying was blocked. Try again."); } });
-    $("install-actions").replaceChildren(copy, link("btn", "Open GitHub", "open_in_new", SECRETS + (exists ? "PUSH_ALERTS" : "new")), button("btn quiet", "Close", null, () => $("install").close()));
+    $("install-actions").replaceChildren(copy, link("btn", "Open GitHub", "open_in_new", SECRETS + (exists ? slot : "new")), button("btn quiet", "Close", null, () => $("install").close()));
     $("install").showModal(); drawSettings();
   } catch (e) {
     console.warn(e); drawSettings();
     help("Alerts didn't turn on", IN_SAMSUNG ? CHROME_STEPS : ["Check that your phone is online.", "Close Job radar fully and open it again.", "Press Turn on once more."], IN_SAMSUNG ? `Samsung Internet can hold alerts back. Chrome handles them better. (${String(e.message).slice(0, 120)})` : `If it happens again, send a screenshot of this: ${e.name || "Error"}, ${String(e.message).slice(0, 120)}`, turnOnAlerts);
   }
+}
+
+/* ---------- the AI that writes resumes ---------- */
+function aiRow() {
+  if (saved.get("ai", "")) return settingRow("AI resume writer", "On. Each resume is written from scratch. Google gets the job and your portfolio facts, never your phone number or email.", button("copy", "Remove key", "sync", () => { saved.set("ai", ""); drawSettings(); toast("Key removed from this device."); }));
+  const key = el("input"); key.id = "ai-key"; key.type = "password"; key.autocomplete = "off"; key.placeholder = "Gemini key"; key.setAttribute("aria-label", "Gemini key");
+  settingRow("AI resume writer", "Writes every resume from scratch. Get a free key, paste it here and press Save. It stays on this device, so add it on each one you use.", key,
+    link("copy", "Get a key", "open_in_new", "https://aistudio.google.com/apikey"),
+    button("copy", "Save", "check_circle", async e => {
+      const b = e.currentTarget, v = key.value.trim(); if (!v) return toast("Paste your key first.");
+      b.disabled = true; b.lastChild.textContent = "Checking...";
+      try { await (await import("./ai.js")).tryKey(v); saved.set("ai", v); key.value = ""; toast("Key saved. Open any job and press Make resume."); drawSettings(); }
+      catch (x) { b.disabled = false; b.lastChild.textContent = "Save"; toast(x.kind === "key" ? "Google didn't accept that key. Copy it again." : "The key couldn't be checked. Check your connection and try again."); }
+    }));
 }
 
 /* ---------- settings ---------- */
@@ -345,6 +359,7 @@ async function putSettings() {
   const phone = el("input"); phone.id = "phone"; phone.type = "tel"; phone.placeholder = "Phone number"; phone.setAttribute("aria-label", "Phone number for resumes"); phone.value = saved.get("phone", "");
   phone.oninput = () => saved.set("phone", phone.value.trim());
   settingRow("Phone number for resumes", "Stays on this device. It is never uploaded.", phone);
+  aiRow();
   settingRow("Sync Applied and Not for me", cloud ? "Your marks are the same on every device where you sign in." : "Sign in with the Google account you use to edit the portfolio.",
     button("copy", cloud ? "Sign out" : "Sign in", "sync", e => cloud ? cloud.out() : signIn(true, e)));
 }
@@ -399,7 +414,7 @@ async function signIn(ask, e) {
     const code = e.code || e.message, again = () => signIn(true);
     if (/permission/i.test(code)) {
       const who = await loadFire().then(f => f.auth.currentUser?.email).catch(() => "");
-      help("You're signed in, but syncing is blocked", ["Check that you used the Google account that edits your portfolio.", "On a computer, open your Firestore rules.", "Add the rule from step 5 in SETUP.md and press Publish.", "Wait a minute, then try again."], (who ? `Signed in as ${who}. ` : "") + "Everything else in the app works without this.", again);
+      help("You're signed in, but syncing is blocked", ["Check that you used the Google account that edits your portfolio.", "On a computer, open your Firestore rules.", "Add the rule from step 6 in SETUP.md and press Publish.", "Wait a minute, then try again."], (who ? `Signed in as ${who}. ` : "") + "Everything else in the app works without this.", again);
     } else if (/popup-closed|cancelled/i.test(code)) toast("Sign-in was closed before it finished.");
     else help("Sign-in didn't work", IN_SAMSUNG ? CHROME_STEPS : ["Allow pop-ups for this app in your browser settings.", "Press Try again."], IN_SAMSUNG ? `Samsung Internet often blocks the Google window. (${code})` : `If it happens again, send a screenshot of this: ${code}`, again);
   }
@@ -436,7 +451,7 @@ async function refresh() {
   const [a] = await Promise.allSettled([fetch("data/jobs.json", { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject(r.status)), loadPortfolio()]);
   if (a.status === "fulfilled") { ({ jobs: all, ...info } = a.value); saved.set("last", a.value); }
   else if (!all.length) { const last = saved.get("last", null); if (last) { ({ jobs: all, ...info } = last); toast("You're offline. Showing the last list."); } }
-  draw(); alertNew(); route(); if (document.activeElement?.id !== "phone") drawSettings();
+  draw(); alertNew(); route(); if (!["phone", "ai-key"].includes(document.activeElement?.id) && !$("ai-key")?.value) drawSettings();
 }
 async function startAlone() {
   const hadOne = Boolean(navigator.serviceWorker?.controller);
@@ -454,7 +469,7 @@ async function startAlone() {
 async function route() {
   const h = decodeURIComponent(location.hash.slice(1)), resume = !INSIDE_CLAUDE && h.startsWith("resume-") && jobs.find(j => "resume-" + j.id === h);
   $("top").hidden = Boolean(resume); $("settings").hidden = Boolean(resume); $("resume-view").hidden = !resume;
-  if (resume) { const { showResume } = await import("./resume.js"); showResume(resume, folio, extra, { $, el, button, icon, saved, toast, strongIn, knows }); scrollTo(0, 0); }
+  if (resume) { const { showResume } = await import("./resume.js"); showResume(resume, folio, extra, { $, el, button, icon, saved, toast, strongIn, knows, vocab: [...new Set(all.flatMap(j => [...j.yes, ...j.no]))] }); scrollTo(0, 0); }
   else if (h.startsWith("job-")) focusJob(h.slice(4));
   else if (h && h !== "top") $(h)?.scrollIntoView();
 }
