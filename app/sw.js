@@ -1,4 +1,4 @@
-const CACHE = "radar-3";
+const CACHE = "radar-4";
 const SHELL = ["./", "index.html", "style.css", "app.js", "icons.js", "resume.js", "data/extra.json", "data/bank.json", "data/template.txt", "images/squiggles.png", "images/icon-192.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("radar-") && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
@@ -9,6 +9,11 @@ self.addEventListener("fetch", e => {
     if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+});
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data.json(); } catch { /* an empty push still shows something */ }
+  e.waitUntil(self.registration.showNotification(d.title || "Job radar", { body: d.body || "New jobs are on your radar.", icon: "images/icon-maskable.png", badge: "images/icon-192.png", tag: "radar", renotify: true, data: d.hash || "#jobs" }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();

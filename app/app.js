@@ -239,7 +239,7 @@ async function alertNew() {
   const body = fresh.length === 1 ? `${fresh[0].title} at ${fresh[0].company}` : `${fresh.length} new jobs, including ${fresh[0].title} at ${fresh[0].company}`;
   try {
     if (desk?.notification) { if (await desk.permissions.state("notifications") === "granted") await desk.notification.show({ body: ("New job: " + body).slice(0, 290) }); }
-    else if ("Notification" in window && Notification.permission === "granted") {
+    else if ("Notification" in window && Notification.permission === "granted" && !saved.get("push", false)) {
       const r = await navigator.serviceWorker?.ready;
       r?.showNotification("Job radar", { body, icon: "images/icon-maskable.png", badge: "images/icon-192.png", data: "#job-" + fresh[0].id });
     }
@@ -260,10 +260,31 @@ async function install() {
     return drawSettings();
   }
   const steps = onApple ? ["Open the app's page in Safari.", "Tap Share.", "Tap Add to Home Screen, then Add."] : ["Open the app's page in Chrome.", "Tap the three dots at the top right.", "Tap Add to Home screen, then Install."];
+  $("install-title").textContent = "Install on your phone";
   $("install-steps").replaceChildren(...(INSIDE_CLAUDE ? steps : steps.slice(1)).map(t => el("li", "", t)));
   $("install-note").textContent = INSIDE_CLAUDE ? "The phone app runs from your GitHub, so its page opens only after the GitHub setup is finished." : "It then opens full screen with its own icon.";
   $("install-actions").replaceChildren(...(INSIDE_CLAUDE ? [link("btn solid", "Open the app's page", "open_in_new", APP_URL)] : []), button("btn", "Close", null, () => $("install").close()));
   $("install").showModal();
+}
+
+/* ---------- alerts when the app is closed ---------- */
+const SECRETS = "https://github.com/Kairos-025/job-radar/settings/secrets/actions/new";
+const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function turnOnAlerts() {
+  try {
+    if (await Notification.requestPermission() !== "granted") { toast("Alerts need your permission. Allow notifications for this app."); return drawSettings(); }
+    const reg = await navigator.serviceWorker.ready, pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+    await (await reg.pushManager.getSubscription())?.unsubscribe();
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: await crypto.subtle.exportKey("raw", pair.publicKey) });
+    const code = b64(new TextEncoder().encode(JSON.stringify({ sub: sub.toJSON(), key: (await crypto.subtle.exportKey("jwk", pair.privateKey)).d })));
+    saved.set("push", true);
+    $("install-title").textContent = "One last step";
+    $("install-steps").replaceChildren(...["Press Copy code.", "Press Open GitHub and sign in if it asks.", "Name: PUSH_ALERTS", "Secret: paste the code, then press Add secret."].map(t => el("li", "", t)));
+    $("install-note").textContent = "The code lets GitHub send alerts to this device. Treat it like a password and don't share it.";
+    const copy = button("btn solid", "Copy code", "notifications", async () => { try { await navigator.clipboard.writeText(code); copy.lastChild.textContent = "Copied"; } catch { toast("Copying was blocked. Try again."); } });
+    $("install-actions").replaceChildren(copy, link("btn", "Open GitHub", "open_in_new", SECRETS), button("btn quiet", "Close", null, () => $("install").close()));
+    $("install").showModal(); drawSettings();
+  } catch (e) { console.warn(e); toast("Alerts could not be turned on here. Check your connection and try again."); }
 }
 
 /* ---------- settings ---------- */
@@ -277,11 +298,11 @@ async function drawSettings() {
     $("app-action").append(button("btn", "Install app", onPhone ? "mobile_arrow_down" : "install_desktop", install));
     settingRow("Install the app", "Gives it its own icon and window on this device.", button("copy", "Install", onPhone ? "mobile_arrow_down" : "install_desktop", install));
   }
-  if ("Notification" in window) {
-    const s = Notification.permission;
-    settingRow("Alerts while the app is open", s === "denied" ? "Blocked. Allow notifications for this app in your device settings." : "Phone alerts when the app is closed come through ntfy.",
-      ...(s === "default" ? [button("copy", "Turn on", "notifications", async () => { await Notification.requestPermission(); drawSettings(); })] : s === "granted" ? [el("span", "eyebrow", "On")] : []));
-  }
+  if ("PushManager" in window && "serviceWorker" in navigator) {
+    const blocked = Notification.permission === "denied", sub = await navigator.serviceWorker.getRegistration().then(r => r?.pushManager.getSubscription()).catch(() => null);
+    settingRow("Alerts on this device", blocked ? "Blocked. Allow notifications for this app in your device settings, then come back." : sub && saved.get("push", false) ? "Set up. New jobs arrive as notifications, even when the app is closed." : "New jobs arrive as notifications, even when the app is closed.",
+      ...(blocked ? [] : [button("copy", sub && saved.get("push", false) ? "Set up again" : "Turn on", "notifications", turnOnAlerts)]));
+  } else if (onApple && !installed()) settingRow("Alerts on this device", "Install the app first, then open it from your home screen to turn alerts on.");
   const phone = el("input"); phone.id = "phone"; phone.type = "tel"; phone.placeholder = "Phone number"; phone.setAttribute("aria-label", "Phone number for resumes"); phone.value = saved.get("phone", "");
   phone.oninput = () => saved.set("phone", phone.value.trim());
   settingRow("Phone number for resumes", "Stays on this device. It is never uploaded.", phone);
@@ -367,13 +388,13 @@ async function refresh() {
   draw(); alertNew(); route();
 }
 async function startAlone() {
+  navigator.serviceWorker?.register("sw.js").catch(() => {});
   extra = await fetch("data/extra.json").then(r => r.json()).catch(() => extra);
   await refresh(); drawSettings();
   if (saved.get("cloud", false)) signIn(false);
   setInterval(refresh, 15 * 60e3);
   let away = 0;
   document.addEventListener("visibilitychange", () => { if (document.hidden) away = Date.now(); else if (Date.now() - away > 60e3) refresh(); });
-  navigator.serviceWorker?.register("sw.js").catch(() => {});
 }
 
 /* ---------- pages ---------- */

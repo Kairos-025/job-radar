@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
+    inputs:
+      test_alert:
+        description: Send a test alert
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths: ["app/**", "finder/**", ".github/workflows/radar.yml"]
@@ -24,9 +29,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: pip install -q pywebpush==2.0.3
       - name: Look for jobs
         run: python finder/main.py
         env:
+          PUSH_ALERTS: ${{ secrets.PUSH_ALERTS }}
+          TEST_ALERT: ${{ inputs.test_alert }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           ADZUNA_ID: ${{ secrets.ADZUNA_ID }}
           ADZUNA_KEY: ${{ secrets.ADZUNA_KEY }}

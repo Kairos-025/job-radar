@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import json
 import os
@@ -38,13 +39,33 @@ def match(job, have, strong):
     return sum(known(s) for s in wanted) / len(wanted) + 0.05 * sum(s.lower() in strong for s in wanted)
 
 
+def push(title, body, link=""):
+    """Sends to every device whose code is in the PUSH_ALERTS secret, one code per line."""
+    from pywebpush import webpush
+    sent = 0
+    for code in os.environ.get("PUSH_ALERTS", "").split():
+        try:
+            d = json.loads(base64.urlsafe_b64decode(code + "=" * (-len(code) % 4)))
+            webpush(d["sub"], json.dumps({"title": title, "body": body, "hash": link}), vapid_private_key=d["key"],
+                    vapid_claims={"sub": "mailto:john73@uwindsor.ca"}, ttl=43200, timeout=20)
+            sent += 1
+        except Exception as error:
+            print("one device not reached:", type(error).__name__, getattr(getattr(error, "response", None), "status_code", ""))
+    print(f"alert sent to {sent} device(s)")
+    return sent
+
+
 def notify(jobs, now):
-    topic = os.environ.get("NTFY_TOPIC")
-    if not topic or not jobs:
+    topic, devices = os.environ.get("NTFY_TOPIC"), os.environ.get("PUSH_ALERTS", "").strip()
+    if not jobs or not (topic or devices):
         return False
     lines = [f"{j['title']}, {j['company']} ({j['place'].replace(', Canada', '')})" for j in jobs[:5]]
     if len(jobs) > 5:
         lines.append(f"and {len(jobs) - 5} more")
+    if devices:
+        sent = push(f"{len(jobs)} new job{'s' if len(jobs) > 1 else ''} on your radar", "\n".join(lines), f"#job-{jobs[0]['id']}" if len(jobs) == 1 else "#jobs")
+        if not topic:
+            return bool(sent)
     body = {"topic": topic, "title": f"{len(jobs)} new job{'s' if len(jobs) > 1 else ''} on your radar", "message": "\n".join(lines), "tags": ["satellite"]}
     if os.environ.get("APP_URL"):
         body["click"] = os.environ["APP_URL"] + (f"#job-{jobs[0]['id']}" if len(jobs) == 1 else "")
@@ -153,4 +174,6 @@ def save(jobs, info, state):
 
 
 if __name__ == "__main__":
+    if os.environ.get("TEST_ALERT") == "true":
+        push("Job radar", "Alerts are working on this device.")
     run()

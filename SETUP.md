@@ -31,9 +31,12 @@ The first run starts by itself when you push and fails, because Pages isn't on y
 
 ## 4. Phone alerts
 
-1. Install **ntfy** from the Play Store or App Store.
-2. Tap **+** and subscribe to a long topic name nobody could guess, such as `kairos-radar-` plus 16 random letters. Anyone who knows the name can read the alerts.
-3. In the repository, open **Settings > Secrets and variables > Actions**, add a secret named `NTFY_TOPIC`, and paste the same topic name.
+1. Open the installed app on your phone and go to **Settings > Alerts on this device > Turn on**.
+2. Allow notifications, press **Copy code**, then **Open GitHub**.
+3. Name the secret `PUSH_ALERTS`, paste the code, and press **Add secret**.
+4. To test it, open **Actions > Job radar > Run workflow** with **Send a test alert** ticked.
+
+For a second device, edit the secret and put each code on its own line. The code works like a password, so don't share it.
 
 ## 5. Same marks on every device (optional)
 
