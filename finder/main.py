@@ -39,18 +39,50 @@ def match(job, have, strong):
     return sum(known(s) for s in wanted) / len(wanted) + 0.05 * sum(s.lower() in strong for s in wanted)
 
 
+def clock():
+    return datetime.now(ZoneInfo("America/Toronto")).strftime("%Y-%m-%d %H:%M")
+
+
+def device(d):
+    """A short public nickname for a device. It can't be turned back into the code."""
+    return hashlib.sha256(d["sub"]["endpoint"].encode()).hexdigest()[:10]
+
+
+def known_devices(old):
+    """Which devices have a code saved, and whether the last alert reached them. None means no code is saved."""
+    codes = os.environ.get("PUSH_ALERTS", "").split()
+    if not codes:
+        return None
+    names = []
+    for code in codes:
+        try:
+            names.append(device(json.loads(base64.urlsafe_b64decode(code + "=" * (-len(code) % 4)))))
+        except Exception:
+            names.append("unreadable")
+    return {n: REACHED.get(n) or (old or {}).get(n) or {"ok": None, "at": ""} for n in names}
+
+
+REACHED = {}   # what happened to each device this run
+
+
 def push(title, body, link=""):
     """Sends to every device whose code is in the PUSH_ALERTS secret, one code per line."""
     from pywebpush import webpush
     sent = 0
     for code in os.environ.get("PUSH_ALERTS", "").split():
+        name = "unreadable"
         try:
             d = json.loads(base64.urlsafe_b64decode(code + "=" * (-len(code) % 4)))
+            name = device(d)
             webpush(d["sub"], json.dumps({"title": title, "body": body, "hash": link}), vapid_private_key=d["key"],
                     vapid_claims={"sub": "mailto:john73@uwindsor.ca"}, ttl=43200, timeout=20)
             sent += 1
+            REACHED[name] = {"ok": True, "at": clock()}
         except Exception as error:
-            print("one device not reached:", type(error).__name__, getattr(getattr(error, "response", None), "status_code", ""))
+            status = getattr(getattr(error, "response", None), "status_code", "")
+            print("one device not reached:", type(error).__name__, status)
+            if status in (404, 410) or name == "unreadable":
+                REACHED[name] = {"ok": False, "at": clock()}
     print(f"alert sent to {sent} device(s)")
     return sent
 
@@ -92,7 +124,7 @@ def run(now=None):
     state["portfolio"] = {"status": {"open": is_open}, "skills": folio.get("skills") or [], "strong": folio.get("strong") or []}
     if not is_open:
         print("Paused: the portfolio says not open to work.")
-        save(old["jobs"], {**old, "paused": True, "checked": stamp}, state)
+        save(old["jobs"], {**old, "paused": True, "checked": stamp, "alerts": known_devices(old.get("alerts"))}, state)
         return []
 
     def collect(name, rows):
@@ -158,7 +190,7 @@ def run(now=None):
             print("alert not sent, will retry:", error)
     state["waiting"] = waiting
 
-    save(kept, {"checked": stamp, "paused": False, "sources": {"working": sum(isinstance(v, int) for v in report.values()), "total": len(report)}}, state)
+    save(kept, {"checked": stamp, "paused": False, "sources": {"working": sum(isinstance(v, int) for v in report.values()), "total": len(report)}, "alerts": known_devices(old.get("alerts"))}, state)
     for name, count in report.items():
         print(f"{name}: {count}")
     print(f"{len(fresh)} new, {len(kept)} on the radar")

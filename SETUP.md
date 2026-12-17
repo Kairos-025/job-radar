@@ -36,6 +36,8 @@ The first run starts by itself when you push and fails, because Pages isn't on y
 3. Name the secret `PUSH_ALERTS`, paste the code, and press **Add secret**.
 4. To test it, open **Actions > Job radar > Run workflow** with **Send a test alert** ticked.
 
+If the app later shows **Fix alerts**, the old code stopped working. Press it, then paste the new code over the old one.
+
 For a second device, edit the secret and put each code on its own line. The code works like a password, so don't share it.
 
 ## 5. Same marks on every device (optional)

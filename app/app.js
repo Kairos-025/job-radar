@@ -3,7 +3,7 @@ import ICONS from "./icons.js";
 const PORTFOLIO = "https://firestore.googleapis.com/v1/projects/kairos-portfolio/databases/(default)/documents/portfolio/main";
 const FIREBASE = "https://www.gstatic.com/firebasejs/13.2.0/";
 const INSIDE_CLAUDE = Boolean(window.claude) || /claude/.test(location.hostname);
-const VERSION = 7;
+const VERSION = 8;
 const PAGE = 24;
 const MAX_DAYS = 7;   // jobs posted longer ago than this are hidden, unless you applied
 
@@ -269,7 +269,24 @@ async function install() {
 }
 
 /* ---------- alerts when the app is closed ---------- */
-const SECRETS = "https://github.com/Kairos-025/job-radar/settings/secrets/actions/new";
+const SECRETS = "https://github.com/Kairos-025/job-radar/settings/secrets/actions/";
+const nickname = async sub => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sub.endpoint)))].map(x => x.toString(16).padStart(2, "0")).join("").slice(0, 10);
+async function testAlert() {
+  try {
+    const reg = await within(navigator.serviceWorker.ready, 15000, "The background worker did not start");
+    await reg.showNotification("Job radar", { body: "This device can show alerts.", icon: "images/icon-maskable.png", badge: "images/icon-192.png", tag: "radar-test", renotify: true, data: "#settings" });
+    toast("Test sent. Check your notifications.");
+  } catch (e) { toast("The test could not be shown. Check this app's notification settings."); console.warn(e); }
+}
+async function alertRow() {
+  const title = "Alerts on this device", body = "New jobs arrive as notifications, even when the app is closed.";
+  if (Notification.permission === "denied") return settingRow(title, "Blocked. Allow notifications for this app in your device settings, then come back.", button("copy", "How to fix", "settings", turnOnAlerts));
+  const sub = await navigator.serviceWorker.getRegistration().then(r => r?.pushManager.getSubscription()).catch(() => null);
+  if (!sub || !saved.get("push", false)) return settingRow(title, body, button("copy", "Turn on", "notifications", turnOnAlerts));
+  const seenBy = (info.alerts || {})[await nickname(sub)], lost = seenBy?.ok === false, waiting = Date.now() - saved.get("pushAt", 0) < 2 * 36e5;
+  if (lost || (!seenBy && info.checked && !waiting)) return settingRow(title, lost ? "GitHub can't reach this device any more. Make a new code and save it there." : "GitHub doesn't have this device's code. Make a new one and save it there.", button("copy", "Fix alerts", "notifications", turnOnAlerts));
+  settingRow(title, seenBy?.ok ? `On. GitHub last reached this device on ${new Date(seenBy.at.replace(" ", "T")).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` : "Set up. This will confirm it after the first alert from GitHub.", button("copy", "Send a test", "notifications", testAlert));
+}
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const within = (job, ms, why) => Promise.race([job, new Promise((_, no) => setTimeout(() => no(new Error(why)), ms))]);
 const IN_SAMSUNG = /samsungbrowser/i.test(navigator.userAgent);
@@ -295,12 +312,13 @@ async function turnOnAlerts(e) {
     await (await reg.pushManager.getSubscription())?.unsubscribe();
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: await crypto.subtle.exportKey("raw", pair.publicKey) });
     const code = b64(new TextEncoder().encode(JSON.stringify({ sub: sub.toJSON(), key: (await crypto.subtle.exportKey("jwk", pair.privateKey)).d })));
-    saved.set("push", true);
+    saved.set("push", true); saved.set("pushAt", Date.now());
+    const exists = Boolean(info.alerts);
     $("install-title").textContent = "One last step";
-    $("install-steps").replaceChildren(...["Press Copy code.", "Press Open GitHub and sign in if it asks.", "Name: PUSH_ALERTS", "Secret: paste the code, then press Add secret."].map(t => el("li", "", t)));
+    $("install-steps").replaceChildren(...["Press Copy code.", "Press Open GitHub and sign in if it asks.", ...(exists ? ["Paste the code into the empty box, then press Update secret."] : ["Name: PUSH_ALERTS", "Secret: paste the code, then press Add secret."])].map(t => el("li", "", t)));
     $("install-note").textContent = "The code lets GitHub send alerts to this device. Treat it like a password and don't share it.";
     const copy = button("btn solid", "Copy code", "notifications", async () => { try { await navigator.clipboard.writeText(code); copy.lastChild.textContent = "Copied"; } catch { toast("Copying was blocked. Try again."); } });
-    $("install-actions").replaceChildren(copy, link("btn", "Open GitHub", "open_in_new", SECRETS), button("btn quiet", "Close", null, () => $("install").close()));
+    $("install-actions").replaceChildren(copy, link("btn", "Open GitHub", "open_in_new", SECRETS + (exists ? "PUSH_ALERTS" : "new")), button("btn quiet", "Close", null, () => $("install").close()));
     $("install").showModal(); drawSettings();
   } catch (e) {
     console.warn(e); drawSettings();
@@ -312,7 +330,9 @@ async function turnOnAlerts(e) {
 function settingRow(title, text, ...controls) {
   const r = el("div", "contact-row"), d = el("div"); d.append(el("span", "v", title), el("small", "", text)); r.append(d, ...controls); $("rows").append(r);
 }
-async function drawSettings() {
+let drawing = Promise.resolve();
+const drawSettings = () => drawing = drawing.then(putSettings).catch(e => console.warn(e));   // one at a time, so rows never appear twice
+async function putSettings() {
   $("rows").replaceChildren(); $("app-action").replaceChildren();
   if (INSIDE_CLAUDE) return drawClaudeSettings();
   if (!installed() && (installer || onPhone)) {
@@ -320,9 +340,7 @@ async function drawSettings() {
     settingRow("Install the app", "Gives it its own icon and window on this device.", button("copy", "Install", onPhone ? "mobile_arrow_down" : "install_desktop", install));
   }
   if ("PushManager" in window && "serviceWorker" in navigator) {
-    const blocked = Notification.permission === "denied", sub = await navigator.serviceWorker.getRegistration().then(r => r?.pushManager.getSubscription()).catch(() => null);
-    settingRow("Alerts on this device", blocked ? "Blocked. Allow notifications for this app in your device settings, then come back." : sub && saved.get("push", false) ? "Set up. New jobs arrive as notifications, even when the app is closed." : "New jobs arrive as notifications, even when the app is closed.",
-      ...(blocked ? [button("copy", "How to fix", "settings", turnOnAlerts)] : [button("copy", sub && saved.get("push", false) ? "Set up again" : "Turn on", "notifications", turnOnAlerts)]));
+    await alertRow();
   } else if (onApple && !installed()) settingRow("Alerts on this device", "Install the app first, then open it from your home screen to turn alerts on.");
   const phone = el("input"); phone.id = "phone"; phone.type = "tel"; phone.placeholder = "Phone number"; phone.setAttribute("aria-label", "Phone number for resumes"); phone.value = saved.get("phone", "");
   phone.oninput = () => saved.set("phone", phone.value.trim());
@@ -418,14 +436,14 @@ async function refresh() {
   const [a] = await Promise.allSettled([fetch("data/jobs.json", { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject(r.status)), loadPortfolio()]);
   if (a.status === "fulfilled") { ({ jobs: all, ...info } = a.value); saved.set("last", a.value); }
   else if (!all.length) { const last = saved.get("last", null); if (last) { ({ jobs: all, ...info } = last); toast("You're offline. Showing the last list."); } }
-  draw(); alertNew(); route();
+  draw(); alertNew(); route(); if (document.activeElement?.id !== "phone") drawSettings();
 }
 async function startAlone() {
   const hadOne = Boolean(navigator.serviceWorker?.controller);
   navigator.serviceWorker?.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
   navigator.serviceWorker?.addEventListener("controllerchange", () => { if (hadOne && !$("install").open) location.reload(); }, { once: true });
   extra = await fetch("data/extra.json").then(r => r.json()).catch(() => extra);
-  await refresh(); drawSettings();
+  await refresh();
   if (saved.get("cloud", false)) signIn(false); else setTimeout(() => loadFire().catch(() => {}), 2500);   // ready before the button is pressed, so the Google window is not blocked
   setInterval(refresh, 15 * 60e3);
   let away = 0;
