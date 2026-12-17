@@ -3,7 +3,7 @@ import ICONS from "./icons.js";
 const PORTFOLIO = "https://firestore.googleapis.com/v1/projects/kairos-portfolio/databases/(default)/documents/portfolio/main";
 const FIREBASE = "https://www.gstatic.com/firebasejs/13.2.0/";
 const INSIDE_CLAUDE = Boolean(window.claude) || /claude/.test(location.hostname);
-const VERSION = 5;
+const VERSION = 7;
 const PAGE = 24;
 const MAX_DAYS = 7;   // jobs posted longer ago than this are hidden, unless you applied
 
@@ -272,25 +272,26 @@ async function install() {
 const SECRETS = "https://github.com/Kairos-025/job-radar/settings/secrets/actions/new";
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const within = (job, ms, why) => Promise.race([job, new Promise((_, no) => setTimeout(() => no(new Error(why)), ms))]);
-const isSamsung = /samsungbrowser/i.test(navigator.userAgent);
-function alertHelp(title, steps, note) {
+const IN_SAMSUNG = /samsungbrowser/i.test(navigator.userAgent);
+const CHROME_STEPS = ["Remove this Job radar icon from your phone.", "Open Chrome and go to kairos-025.github.io/job-radar", "Press Install app.", "Open the new Job radar and try again there."];
+function help(title, steps, note, again) {
   $("install-title").textContent = title;
   $("install-steps").replaceChildren(...steps.map(t => el("li", "", t)));
   $("install-note").textContent = note;
-  $("install-actions").replaceChildren(button("btn solid", "Try again", "notifications", () => { $("install").close(); turnOnAlerts(); }), button("btn", "Close", null, () => $("install").close()));
+  $("install-actions").replaceChildren(button("btn solid", "Try again", "notifications", () => { $("install").close(); again(); }), button("btn", "Close", null, () => $("install").close()));
   if (!$("install").open) $("install").showModal();
 }
 async function turnOnAlerts(e) {
   const b = e?.currentTarget; if (b) { b.disabled = true; b.lastChild.textContent = "Working..."; }
   try {
-    const answer = await within(Notification.requestPermission(), 60000, "permission");
+    const answer = await within(Notification.requestPermission(), IN_SAMSUNG ? 20000 : 60000, "The permission question was not answered");
     if (answer !== "granted") {
-      const browser = isSamsung ? "Samsung Internet" : "Chrome";
-      alertHelp("Your phone is blocking alerts", onApple ? ["Open Settings, then Notifications.", "Choose Job radar and allow notifications."] : ["Open your phone's Settings, then Apps.", "Choose Job radar, then Notifications, and allow them.", `Go back, choose ${browser}, then Notifications, and allow them too.`], `The phone answered "${answer}" without allowing them. Come back here after changing it.`);
+      const browser = IN_SAMSUNG ? "Samsung Internet" : "Chrome";
+      help("Your phone is blocking alerts", onApple ? ["Open Settings, then Notifications.", "Choose Job radar and allow notifications."] : ["Open your phone's Settings, then Apps.", "Choose Job radar, then Notifications, and allow them.", `Go back, choose ${browser}, then Notifications, and allow them too.`], `The phone answered "${answer}" without allowing them. Come back here after changing it.`, turnOnAlerts);
       return drawSettings();
     }
     await navigator.serviceWorker.register("sw.js");
-    const reg = await within(navigator.serviceWorker.ready, 15000, "background"), pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+    const reg = await within(navigator.serviceWorker.ready, 15000, "The background worker did not start"), pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
     await (await reg.pushManager.getSubscription())?.unsubscribe();
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: await crypto.subtle.exportKey("raw", pair.publicKey) });
     const code = b64(new TextEncoder().encode(JSON.stringify({ sub: sub.toJSON(), key: (await crypto.subtle.exportKey("jwk", pair.privateKey)).d })));
@@ -303,7 +304,7 @@ async function turnOnAlerts(e) {
     $("install").showModal(); drawSettings();
   } catch (e) {
     console.warn(e); drawSettings();
-    alertHelp("Alerts didn't turn on", ["Check that your phone is online.", "Close Job radar fully and open it again.", "Press Turn on once more."], `If it happens again, send a screenshot of this: ${e.name || "Error"}, ${String(e.message).slice(0, 120)}`);
+    help("Alerts didn't turn on", IN_SAMSUNG ? CHROME_STEPS : ["Check that your phone is online.", "Close Job radar fully and open it again.", "Press Turn on once more."], IN_SAMSUNG ? `Samsung Internet can hold alerts back. Chrome handles them better. (${String(e.message).slice(0, 120)})` : `If it happens again, send a screenshot of this: ${e.name || "Error"}, ${String(e.message).slice(0, 120)}`, turnOnAlerts);
   }
 }
 
@@ -327,7 +328,7 @@ async function drawSettings() {
   phone.oninput = () => saved.set("phone", phone.value.trim());
   settingRow("Phone number for resumes", "Stays on this device. It is never uploaded.", phone);
   settingRow("Sync Applied and Not for me", cloud ? "Your marks are the same on every device where you sign in." : "Sign in with the Google account you use to edit the portfolio.",
-    button("copy", cloud ? "Sign out" : "Sign in", "sync", () => cloud ? cloud.out() : signIn(true)));
+    button("copy", cloud ? "Sign out" : "Sign in", "sync", e => cloud ? cloud.out() : signIn(true, e)));
 }
 async function drawClaudeSettings() {
   if (desk?.notification) {
@@ -356,21 +357,33 @@ async function drawClaudeSettings() {
 }
 
 /* ---------- sign in, so marks follow you between devices ---------- */
-async function signIn(ask) {
+let fire = null;
+const loadFire = () => fire ||= Promise.all(["app", "auth", "firestore"].map(n => import(FIREBASE + `firebase-${n}.js`))).then(async ([a, b, c]) => {
+  const app = a.initializeApp({ apiKey: "AIzaSyDilzJXYt-whu60u73Z9FU0AV_Nq2JWogY", authDomain: "kairos-portfolio.firebaseapp.com", projectId: "kairos-portfolio", appId: "1:436710765807:web:6542491f372d930e0a971a" }, "radar");
+  const auth = b.getAuth(app); await auth.authStateReady();
+  return { auth, b, c, ref: c.doc(c.getFirestore(app), "radar", "marks") };
+}).catch(e => { fire = null; throw e; });
+async function signIn(ask, e) {
+  const press = e?.currentTarget; if (press) { press.disabled = true; press.lastChild.textContent = "Working..."; }
   try {
-    const [a, b, c] = await Promise.all(["app", "auth", "firestore"].map(n => import(FIREBASE + `firebase-${n}.js`)));
-    const app = a.initializeApp({ apiKey: "AIzaSyDilzJXYt-whu60u73Z9FU0AV_Nq2JWogY", authDomain: "kairos-portfolio.firebaseapp.com", projectId: "kairos-portfolio", appId: "1:436710765807:web:6542491f372d930e0a971a" }, "radar" + Date.now());
-    const auth = b.getAuth(app); await auth.authStateReady();
-    if (!auth.currentUser) { if (!ask) return; await b.signInWithPopup(auth, new b.GoogleAuthProvider()); }
-    const ref = c.doc(c.getFirestore(app), "radar", "marks"), snap = await c.getDocFromServer(ref);
+    const { auth, b, c, ref } = await within(loadFire(), 20000, "The sign-in tools did not load");
+    if (!auth.currentUser) { if (!ask) return; await within(b.signInWithPopup(auth, new b.GoogleAuthProvider()), 120000, "The Google window did not answer"); }
+    const snap = await c.getDocFromServer(ref);
     marks = { ...marks, ...(snap.exists() ? snap.data().marks : {}) };
-    cloud = { save: m => c.setDoc(ref, { marks: m }), out: async () => { await b.signOut(auth); cloud = null; saved.set("cloud", false); drawSettings(); } };
+    let stop = () => {};
+    cloud = { save: m => c.setDoc(ref, { marks: m }), out: async () => { stop(); await b.signOut(auth); cloud = null; saved.set("cloud", false); drawSettings(); } };
     await cloud.save(marks); saved.set("marks", marks); saved.set("cloud", true);
-    c.onSnapshot(ref, s => { if (cloud && s.exists()) { marks = s.data().marks || {}; saved.set("marks", marks); draw(); } });
+    stop = c.onSnapshot(ref, s => { if (cloud && s.exists()) { marks = s.data().marks || {}; saved.set("marks", marks); draw(); } }, () => {});
     draw(); drawSettings(); if (ask) toast("Signed in. Your marks now sync.");
   } catch (e) {
-    cloud = null;
-    if (ask) toast(/permission/i.test(e.code || e.message) ? "Signed in, but the database rule is missing. See step 5 in SETUP." : "Sign-in did not finish. Try again.");
+    cloud = null; drawSettings(); console.warn(e);
+    if (!ask) return;
+    const code = e.code || e.message, again = () => signIn(true);
+    if (/permission/i.test(code)) {
+      const who = await loadFire().then(f => f.auth.currentUser?.email).catch(() => "");
+      help("You're signed in, but syncing is blocked", ["Check that you used the Google account that edits your portfolio.", "On a computer, open your Firestore rules.", "Add the rule from step 5 in SETUP.md and press Publish.", "Wait a minute, then try again."], (who ? `Signed in as ${who}. ` : "") + "Everything else in the app works without this.", again);
+    } else if (/popup-closed|cancelled/i.test(code)) toast("Sign-in was closed before it finished.");
+    else help("Sign-in didn't work", IN_SAMSUNG ? CHROME_STEPS : ["Allow pop-ups for this app in your browser settings.", "Press Try again."], IN_SAMSUNG ? `Samsung Internet often blocks the Google window. (${code})` : `If it happens again, send a screenshot of this: ${code}`, again);
   }
 }
 
@@ -413,7 +426,7 @@ async function startAlone() {
   navigator.serviceWorker?.addEventListener("controllerchange", () => { if (hadOne && !$("install").open) location.reload(); }, { once: true });
   extra = await fetch("data/extra.json").then(r => r.json()).catch(() => extra);
   await refresh(); drawSettings();
-  if (saved.get("cloud", false)) signIn(false);
+  if (saved.get("cloud", false)) signIn(false); else setTimeout(() => loadFire().catch(() => {}), 2500);   // ready before the button is pressed, so the Google window is not blocked
   setInterval(refresh, 15 * 60e3);
   let away = 0;
   document.addEventListener("visibilitychange", () => { if (document.hidden) away = Date.now(); else if (Date.now() - away > 60e3) refresh(); });
