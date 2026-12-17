@@ -153,17 +153,26 @@ def run(now=None):
     for item in raw + listed:
         if not item.get("link") or not item["link"].startswith("https://"):
             continue
-        if item["link"] in seen_links:   # saved earlier, but the full posting shows it isn't a fit
-            if item.get("text") and item["link"] in saved_links and not rules.judge(item):
-                jobs.pop(saved_links[item["link"]], None)
+        if item["link"] in seen_links:
+            known = jobs.get(saved_links.get(item["link"]))
+            if known and "needs" not in known and not item.get("text") and details < DETAILS_PER_RUN:   # saved before postings were read
+                details += 1
+                try:
+                    item = sources.posting(item)
+                except Exception:
+                    pass
+            if known and item.get("text") and not rules.judge(item):   # the full posting shows it isn't a fit
+                jobs.pop(known["id"], None)
+            elif known and not known.get("needs"):
+                known["needs"] = rules.needs(item.get("text"))
             continue
         posted = rules.day(item.get("posted"))
         if posted and posted < (today - timedelta(days=FRESH_DAYS)).isoformat():
             continue
-        if "myworkdayjobs.com" in item["link"] and details < DETAILS_PER_RUN and rules.judge(item):
+        if not item.get("text") and details < DETAILS_PER_RUN and rules.judge(item):
             details += 1
             try:
-                item = sources.workday(item)
+                item = sources.posting(item)
             except Exception:
                 pass
         job = rules.judge(item, skills)

@@ -73,6 +73,13 @@ class Finder(unittest.TestCase):
         with mock.patch.dict(ANSWERS, {"greenhouse.io/v1/boards/lyft": posting}):
             self.assertNotIn("old", [j["id"] for j in self.run_at(12)["jobs"]])
 
+    def test_reads_what_the_employer_wants(self):
+        text = "<p>About us. We are an equal opportunity employer with strong benefits.</p><ul><li>Strong Python fundamentals and Linux experience</li><li>Experience writing automated tests</li><li>Salary $50,000</li></ul>"
+        self.assertEqual(rules.needs(text), ["Strong Python fundamentals and Linux experience", "Experience writing automated tests"])
+        page = '<script type="application/ld+json">{"@type":"JobPosting","description":"<li>Knowledge of SQL databases needed</li>"}</script>'
+        with mock.patch.object(sources, "get", lambda url, tries=2: page):
+            self.assertIn("SQL", sources.posting({"link": "https://a.co/1"})["text"])
+
     def test_finds_sorts_and_reads_jobs(self):
         jobs = {j["title"]: j for j in self.run_at(12)["jobs"]}
         self.assertEqual(set(jobs), {"Software Developer Co-op (Summer 2027)", "QA Intern (Winter 2027)", "Software Engineer, New Grad", "Junior Support Developer", "Junior Web Developer"})

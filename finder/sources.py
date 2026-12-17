@@ -54,6 +54,21 @@ def public_list():
                    "posted": cells[4], "employment": "Intern", "source": "list"}
 
 
+def posting(job):
+    """Adds the full description, from Workday or from the job data most career pages carry for search engines."""
+    if "myworkdayjobs.com" in job["link"]:
+        return workday(job)
+    for block in re.findall(r"<script[^>]*ld\+json[^>]*>(.*?)</script>", get(job["link"], 1), re.S | re.I):
+        try:
+            data = json.loads(block, strict=False)
+        except ValueError:
+            continue
+        for d in data if isinstance(data, list) else data.get("@graph", [data]):
+            if isinstance(d, dict) and d.get("@type") == "JobPosting" and d.get("description"):
+                return {**job, "text": d["description"]}
+    return job
+
+
 def workday(job):
     """Adds the full description to a Workday link."""
     m = re.match(r"https://([\w-]+)\.(wd\d+)\.myworkdayjobs\.com/(?:[a-z]{2}-[A-Z]{2}/)?([^/]+)/(job/.+?)(?:\?.*)?$", job["link"])

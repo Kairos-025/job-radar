@@ -64,6 +64,24 @@ def plain(text):
     return re.sub(r"[ \t\xa0]+", " ", re.sub(r"<[^>]+>", " ", text)).strip()
 
 
+WANTS = re.compile(r"experience|knowledge|familiar|ability|understand|skill|proficien|comfort|interest in|strong|exposure|you will|you'll|responsib|build|develop|design|test|automat|support|analy[sz]|maintain|collaborat|enrolled|pursuing", re.I)
+NOISE = re.compile(r"equal opportunity|accommodat|disabilit|benefits|compensation|salary|\$\d|privacy|veteran|gender|background check|vacation|insurance|cookies|recruiter|applicants? |about us|inclusive", re.I)
+
+
+def needs(text):
+    """The few lines of a posting that say what the employer wants. The resume writer plans around them."""
+    lines, size = [], 0
+    for line in re.split(r"\n|(?<=[a-z)]\.)\s+(?=[A-Z])|\s[•·]\s", plain(text)):
+        line = re.sub(r"^[\s•·*–-]+", "", line).strip()[:170]
+        if len(line) < 25 or not WANTS.search(line) or NOISE.search(line) or line in lines:
+            continue
+        if len(lines) == 14 or size + len(line) > 1300:
+            break
+        lines.append(line)
+        size += len(line)
+    return lines
+
+
 def pick(rules, text, fallback=""):
     return next((name for name, pattern in rules if re.search(pattern, text or "", re.I)), fallback)
 
@@ -160,6 +178,7 @@ def judge(raw, portfolio_skills=()):
         "mode": pick(MODES, str(raw.get("mode") or "")) or pick(MODES, title + " " + raw["place"]) or pick(MODES, text[:6000]),
         "field": pick(FIELDS, title), "start": season, "deadline": deadline,
         "posted": day(raw.get("posted")), "link": raw["link"],
+        "needs": needs(raw.get("text")),
         "skills": skills_in(title + "\n" + text, portfolio_skills),
         "degree": bool(kind != "Co-op/Internship" and re.search(r"(completed|completion of|hold|possess|have) (a |an )?(bachelor|degree|university)", text, re.I)),
         "transcript": bool(re.search(r"transcript", text, re.I)),

@@ -85,6 +85,7 @@ function plan(job, folio, extra, bank, ui, used, turn) {
   const loose = mine.filter(s => !placed.has(s.toLowerCase()) && (isWanted(s) || (!sorted.has(s.toLowerCase()) && !/^(algorithms|data structures|networking|tcp\/ip)$/i.test(s))));
   if (loose.length) rows.at(-1).items.push(...loose.slice(0, 4));
   rows.forEach(r => { r.items = r.items.map(s => s === "Excel" ? "Microsoft Excel" : s); });
+  rows.forEach(r => { while (r.items.length > 3 && (r.name + r.items.join(", ")).length > 102) r.items.pop(); });   // each row stays on one line
   rows.push({ name: "Certifications", items: [...bank.certifications, ...folio.certificates.filter(c => !/scholarship/i.test(c.title) && !bank.certifications.some(b => b.startsWith(c.title))).map(c => `${clean(c.title)} (${clean(c.org).split(" · ")[0]})`)] });
 
   /* summary */
@@ -201,11 +202,11 @@ function keep(saved, id, r) {
 }
 async function writeFresh(job, folio, extra, ui, posting, step) {
   const { saved } = ui, past = saved.get("lines", []), base = plan(job, folio, extra, bank, ui, {}, "ai" + Date.now()), b = base.brief;
-  const d = await write(saved.get("ai", ""), { ...b, job, missing: job.no, posting, past, vocab: ui.vocab }, step);
+  const d = await write(saved.get("ai", ""), { ...b, job, missing: job.no, posting: posting || (job.needs || []).join("\n"), past, vocab: ui.vocab }, step);
   const r = { ...base, ai: true, brief: undefined, summaryKeys: undefined, summary: d.summary,
     projects: d.projects.map(p => { const f = b.projects.find(x => x.name === p.name); return { title: p.name, date: f.date, stack: f.stack, bullets: p.bullets }; }),
     work: base.work.map(w => ({ ...w, bullets: d.work.find(x => x.name === w.title).bullets })),
-    reviewed: d.reviewed, swapped: d.swapped, repeats: 0 };
+    model: d.model, gaps: d.gaps, read: Boolean(posting || job.needs?.length), reviewed: d.reviewed, swapped: d.swapped, repeats: 0 };
   r.repeats = textOf(r).filter(t => past.includes(t)).length;
   keep(saved, job.id, r);
 }
@@ -274,13 +275,15 @@ export async function showResume(job, folio, extra, ui, again = false, trouble =
     const n = textOf(r).length;
     note("Written for this job", r.repeats ? `${n - r.repeats} of its ${n} lines have never been on a resume this app wrote before.` : `None of its ${n} lines have been on a resume this app wrote before.`,
       ...(r.swapped ? [`${r.swapped} ${r.swapped > 1 ? "lines didn't" : "line didn't"} pass the checks, so a saved true line was used there.`] : []), ...(r.reviewed ? [] : ["The second fact check didn't run this time, so read it extra carefully."]));
+    if (r.gaps?.length) note("The employer also wants", r.gaps.join(". ") + ".", "Nothing in your facts shows these yet.");
+    if (/lite/.test(r.model || "")) note("Written by the lighter AI", "The stronger free ones were used up or busy. Try again tomorrow for a better version.");
   } else {
     if (std.last) note("Different from your last one", `${keys.length - same} of ${keys.length} lines aren't on the resume you made before this.`);
     if (!hasKey) { const a = el("a", "btn quiet", "Set it up"); a.href = "#settings"; note("Want endless versions?", "Add a free Gemini key and an AI writes every resume from scratch.", a); }
   }
   if (hasKey) {
     const box = el("textarea"); box.id = "posting"; box.rows = 5; box.placeholder = "Paste the job posting"; box.setAttribute("aria-label", "Job posting text"); box.value = posts[job.id] || "";
-    note("Make it fit even better", "Paste the full posting so it knows what the employer cares about.", box, button("btn quiet", "Write for this posting", "description", () => {
+    note(job.needs?.length ? "Make it fit even better" : "Paste the posting first", job.needs?.length ? "It already read the main points of this posting. Pasting all of it gives a stronger resume." : "This posting couldn't be read automatically. Without it, the AI only knows the job title, so the resume will be weaker.", box, button("btn quiet", "Write for this posting", "description", () => {
       const all = Object.entries({ ...saved.get("posts", {}), [job.id]: box.value.trim().slice(0, 7000) }).slice(-25); saved.set("posts", Object.fromEntries(all)); showResume(job, folio, extra, ui, true);
     }));
   }
