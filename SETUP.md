@@ -58,7 +58,8 @@ The list and company boards are mostly internships and big companies. For part-t
 |---|---|
 | Companies to watch | `finder/companies.json` |
 | Job types, hours, fields, skills it knows | the lists at the top of `finder/rules.py` |
-| Capstone results and course skills used on resumes | `app/data/extra.json` |
+| What resumes say, and the different ways they say it | `app/data/bank.json` |
+| Course skills used for matching | `app/data/extra.json` |
 | How many days back it looks (7) | `FRESH_DAYS` in `finder/main.py` and `MAX_DAYS` in `app/app.js` |
 | How often it runs | `cron` in `.github/workflows/radar.yml` |
 

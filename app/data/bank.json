@@ -1,0 +1,1541 @@
+{
+ "degree": {
+  "title": "Bachelor of Science Honours, Computer Science Co-op",
+  "when": "January 2023 – Present",
+  "school": "University of Windsor",
+  "place": "Windsor, ON",
+  "major": "**Major**: Computer Science (Software Engineering) | **Minor**: Applied IT"
+ },
+ "certifications": [
+  "Unity Game Programming (University of Windsor)",
+  "GitHub Copilot Proficiency (Intermediate)"
+ ],
+ "openers": [
+  {
+   "for": [
+    "ml"
+   ],
+   "t": "Computer Science student applying for the **{role}** position, with a capstone in **LLM fine-tuning** and evaluation"
+  },
+  {
+   "for": [
+    "ml"
+   ],
+   "t": "Builder of **machine learning** projects, from language models to fraud detection, seeking the **{role}** position"
+  },
+  {
+   "for": [
+    "ml"
+   ],
+   "t": "Future AI/ML engineer pursuing **{role}** at {company}, used to testing models against clear baselines"
+  },
+  {
+   "for": [
+    "ml",
+    "data"
+   ],
+   "t": "Research-minded Computer Science student seeking the **{role}** position, guided by measured results"
+  },
+  {
+   "for": [
+    "data"
+   ],
+   "t": "Computer Science student seeking the **{role}** position, comfortable taking raw data from cleaning to charts"
+  },
+  {
+   "for": [
+    "data"
+   ],
+   "t": "Analytical developer applying for **{role}**, with projects in {skills}"
+  },
+  {
+   "for": [
+    "data"
+   ],
+   "t": "Careful with numbers and clear about what they mean, aiming for **{role}** at {company}"
+  },
+  {
+   "for": [
+    "backend"
+   ],
+   "t": "Full-stack student developer seeking the **{role}** position, with projects in {skills}"
+  },
+  {
+   "for": [
+    "backend"
+   ],
+   "t": "Computer Science student applying for **{role}**, who has built a web app from database to interface"
+  },
+  {
+   "for": [
+    "backend"
+   ],
+   "t": "Software engineering student pursuing **{role}** at {company}, with web, data, and AI projects"
+  },
+  {
+   "for": [
+    "systems"
+   ],
+   "t": "Computer Science student seeking the **{role}** position, with graphics work in **C** and model training on a GPU"
+  },
+  {
+   "for": [
+    "systems"
+   ],
+   "t": "Systems-minded student applying for **{role}**, with coursework in operating systems, networks, and architecture"
+  },
+  {
+   "for": [
+    "systems"
+   ],
+   "t": "Developer pursuing **{role}** at {company}, with projects in {skills}"
+  },
+  {
+   "for": [
+    "graphics"
+   ],
+   "t": "Student developer seeking the **{role}** position, with two real-time 3D projects in **C** and **Java**"
+  },
+  {
+   "for": [
+    "graphics"
+   ],
+   "t": "Creative programmer applying for **{role}**, with work in OpenGL, Java3D, and Blender"
+  },
+  {
+   "for": [
+    "graphics"
+   ],
+   "t": "Computer Science student pursuing **{role}** at {company}, certified in Unity game programming"
+  },
+  {
+   "for": [
+    "quality"
+   ],
+   "t": "Detail-focused Computer Science student seeking the **{role}** position, who measures results before drawing conclusions"
+  },
+  {
+   "for": [
+    "quality"
+   ],
+   "t": "Student developer applying for **{role}**, with experience validating data, scoring models, and reviewing code"
+  },
+  {
+   "for": [
+    "quality"
+   ],
+   "t": "Software engineering student pursuing **{role}** at {company}, with an eye for edge cases and failed requests"
+  },
+  {
+   "for": [
+    "support"
+   ],
+   "t": "Computer Science student with an **Applied IT** minor, seeking the **{role}** position"
+  },
+  {
+   "for": [
+    "support"
+   ],
+   "t": "Patient problem solver applying for **{role}**, who has fixed hardware and app issues during a live workshop"
+  },
+  {
+   "for": [
+    "support"
+   ],
+   "t": "Software engineering student pursuing **{role}** at {company}, at ease explaining technology to beginners"
+  }
+ ],
+ "strengths": [
+  {
+   "for": [
+    "*"
+   ],
+   "t": "Works regularly with {wanted}",
+   "needs": "wanted"
+  },
+  {
+   "for": [
+    "*"
+   ],
+   "t": "Brings practical knowledge of {wanted} from recent projects",
+   "needs": "wanted"
+  },
+  {
+   "for": [
+    "ml",
+    "systems"
+   ],
+   "t": "Raised a language model's score from 17.5 to **85.4 F1** in a two-person capstone"
+  },
+  {
+   "for": [
+    "ml",
+    "data"
+   ],
+   "t": "Took retrieval accuracy from 60% to **82%**, then outperformed it by fine-tuning the model itself"
+  },
+  {
+   "for": [
+    "ml",
+    "quality"
+   ],
+   "t": "Scored three AI approaches on the same **1,000 questions** to find which one really works"
+  },
+  {
+   "for": [
+    "data",
+    "support",
+    "quality"
+   ],
+   "t": "Spotted a sales data error that made a company's profit figures unreliable"
+  },
+  {
+   "for": [
+    "data",
+    "ml"
+   ],
+   "t": "Turns raw records into clear charts, from hackathon transactions to a company's sales"
+  },
+  {
+   "for": [
+    "backend",
+    "quality"
+   ],
+   "t": "Built an **8-route API** with server-side checks and offline fallbacks"
+  },
+  {
+   "for": [
+    "backend",
+    "support"
+   ],
+   "t": "Covers the whole stack, with a REST API, a database, and a responsive front end in one project"
+  },
+  {
+   "for": [
+    "systems",
+    "backend"
+   ],
+   "t": "Trained a **3.8B-parameter** model on a single GPU and wrote a 3D engine in C"
+  },
+  {
+   "for": [
+    "systems",
+    "graphics"
+   ],
+   "t": "Cares about speed, from a steady **60 FPS** in Java3D to videos cut by 88% for the web"
+  },
+  {
+   "for": [
+    "graphics"
+   ],
+   "t": "Modelled 20+ 3D assets and programmed the world around them"
+  },
+  {
+   "for": [
+    "graphics"
+   ],
+   "t": "Held **60 FPS** in a 3D museum with 15+ interactive exhibits"
+  },
+  {
+   "for": [
+    "support"
+   ],
+   "t": "Builds tools that explain their results in plain language for business users"
+  }
+ ],
+ "people": [
+  {
+   "t": "Led a **Scrum team** of four to a delivery two weeks ahead of schedule"
+  },
+  {
+   "t": "Has led a four-person team and taught coding to high school students"
+  },
+  {
+   "t": "Scrum lead for a team of four and robotics mentor to five students"
+  },
+  {
+   "t": "Comfortable taking the lead, with sprint planning and code reviews for a team of four"
+  },
+  {
+   "t": "Reliable teammate who works through branches, reviews, and **pull requests**"
+  },
+  {
+   "t": "Explains code to beginners as easily as to teammates, after mentoring 5 students and leading a team"
+  }
+ ],
+ "projects": {
+  "Fine-Tuning Large Language Models": {
+   "names": [
+    "Fine-Tuning Large Language Models (Capstone)"
+   ],
+   "fit": {
+    "ml": 9,
+    "data": 7,
+    "quality": 7,
+    "systems": 5,
+    "backend": 5,
+    "support": 4,
+    "graphics": 2
+   },
+   "stack": {
+    "*": [
+     "Python",
+     "Phi-3-mini",
+     "QLoRA",
+     "FAISS"
+    ],
+    "data": [
+     "Python",
+     "LLMs",
+     "FAISS",
+     "SQuAD 2.0"
+    ],
+    "backend": [
+     "Python",
+     "LLMs",
+     "RAG",
+     "Git"
+    ],
+    "systems": [
+     "Python",
+     "QLoRA",
+     "T4 GPU",
+     "Git"
+    ],
+    "support": [
+     "Python",
+     "LLMs",
+     "RAG",
+     "Git"
+    ]
+   },
+   "bullets": [
+    {
+     "g": "result",
+     "for": [
+      "ml"
+     ],
+     "t": "Raised answer F1 from 17.5 to **85.4** by fine-tuning Phi-3-mini with **QLoRA**"
+    },
+    {
+     "g": "result",
+     "for": [
+      "ml",
+      "data"
+     ],
+     "t": "Beat the best prompting baseline by **22.7 F1 points** after training on 4,000 examples"
+    },
+    {
+     "g": "result",
+     "for": [
+      "quality",
+      "data",
+      "ml"
+     ],
+     "t": "Reached **82.8%** exact-match accuracy on 1,000 held-out questions, up from 1.9%"
+    },
+    {
+     "g": "result",
+     "for": [
+      "systems",
+      "ml",
+      "backend"
+     ],
+     "t": "Took a 3.8B-parameter model from 17.5 to **85.4 F1** while training only **0.65%** of its weights"
+    },
+    {
+     "g": "method",
+     "for": [
+      "ml",
+      "data"
+     ],
+     "t": "Compared prompting, **retrieval-augmented generation**, and fine-tuning on the same **1,000** questions"
+    },
+    {
+     "g": "method",
+     "for": [
+      "quality",
+      "ml",
+      "support"
+     ],
+     "t": "Designed a like-for-like evaluation of three LLM approaches, scored on F1 and exact match"
+    },
+    {
+     "g": "method",
+     "for": [
+      "ml",
+      "quality"
+     ],
+     "t": "Benchmarked five-shot, structured, and **chain-of-thought** prompts before any training"
+    },
+    {
+     "g": "search",
+     "for": [
+      "backend",
+      "data",
+      "systems",
+      "ml"
+     ],
+     "t": "Built a retrieval pipeline over **1,204 passages** with sentence embeddings and a **FAISS** index"
+    },
+    {
+     "g": "search",
+     "for": [
+      "data",
+      "ml",
+      "backend"
+     ],
+     "t": "Improved top-1 retrieval from 60% to **82%** by adding a cross-encoder reranker"
+    },
+    {
+     "g": "errors",
+     "for": [
+      "quality",
+      "ml"
+     ],
+     "t": "Taught the model to decline unanswerable questions, catching **89.9%** against 3.6% for the base model"
+    },
+    {
+     "g": "errors",
+     "for": [
+      "data",
+      "quality",
+      "support"
+     ],
+     "t": "Traced weak RAG scores to how the model phrased its answers, not to search quality"
+    },
+    {
+     "g": "compute",
+     "for": [
+      "systems",
+      "ml"
+     ],
+     "t": "Fit training on a single **T4 GPU** in about an hour with 4-bit quantization"
+    },
+    {
+     "g": "compute",
+     "for": [
+      "data",
+      "ml"
+     ],
+     "t": "Found that 500 training examples already reach **79.9 F1**, against 85.4 with all 4,000"
+    },
+    {
+     "g": "team",
+     "for": [
+      "backend",
+      "systems",
+      "support",
+      "quality"
+     ],
+     "t": "Reviewed and merged each phase with a teammate through Git branches and **pull requests**"
+    },
+    {
+     "g": "result",
+     "for": [
+      "ml",
+      "quality"
+     ],
+     "t": "Achieved **85.4 F1** with a fine-tuned model, against 62.7 for the best prompt and 59.7 for RAG"
+    },
+    {
+     "g": "result",
+     "for": [
+      "data",
+      "backend",
+      "support"
+     ],
+     "t": "Proved fine-tuning the strongest of three approaches, at **85.4 F1** against 62.7 and 59.7"
+    },
+    {
+     "g": "result",
+     "for": [
+      "backend",
+      "systems",
+      "support"
+     ],
+     "t": "Delivered a question-answering model that scores **85.4 F1**, nearly five times its starting point"
+    },
+    {
+     "g": "result",
+     "for": [
+      "ml",
+      "data"
+     ],
+     "t": "Pushed question answering to **85.4 F1** with a QLoRA adapter trained on 4,000 examples"
+    }
+   ],
+   "must": "result"
+  },
+  "AI-Powered Fraud Detection": {
+   "names": [
+    "AI-Powered Fraud Detection Platform"
+   ],
+   "fit": {
+    "ml": 8,
+    "data": 9,
+    "quality": 6,
+    "backend": 6,
+    "support": 6,
+    "systems": 3,
+    "graphics": 1
+   },
+   "stack": {
+    "*": [
+     "Python",
+     "scikit-learn",
+     "Pandas",
+     "Plotly",
+     "Firebase"
+    ],
+    "ml": [
+     "Python",
+     "scikit-learn",
+     "Pandas",
+     "Gemini API"
+    ],
+    "backend": [
+     "Python",
+     "Streamlit",
+     "Firebase",
+     "Gemini API"
+    ],
+    "support": [
+     "Python",
+     "Streamlit",
+     "Gemini API"
+    ],
+    "systems": [
+     "Python",
+     "scikit-learn",
+     "Firebase"
+    ]
+   },
+   "bullets": [
+    {
+     "g": "model",
+     "for": [
+      "ml",
+      "data"
+     ],
+     "t": "Flagged suspicious transactions with an **Isolation Forest** of 100 trees and an adjustable flag rate"
+    },
+    {
+     "g": "model",
+     "for": [
+      "ml",
+      "data",
+      "quality"
+     ],
+     "t": "Applied unsupervised **anomaly detection** to transaction amounts and times at a 10% contamination rate"
+    },
+    {
+     "g": "explain",
+     "for": [
+      "ml",
+      "support",
+      "backend"
+     ],
+     "t": "Used the **Gemini API** to turn anomaly scores into explanations a non-technical reader can act on"
+    },
+    {
+     "g": "explain",
+     "for": [
+      "support",
+      "data",
+      "ml"
+     ],
+     "t": "Translated model output into plain-language alerts for business users"
+    },
+    {
+     "g": "clean",
+     "for": [
+      "data",
+      "ml"
+     ],
+     "t": "Cleaned raw records with **Pandas**, handling missing values and type conversions before analysis"
+    },
+    {
+     "g": "clean",
+     "for": [
+      "quality",
+      "data"
+     ],
+     "t": "Validated input data in **Pandas** so gaps and wrong types were resolved before modelling"
+    },
+    {
+     "g": "views",
+     "for": [
+      "data"
+     ],
+     "t": "Charted anomalies in interactive **Plotly** scatter and distribution plots"
+    },
+    {
+     "g": "views",
+     "for": [
+      "backend",
+      "support",
+      "data"
+     ],
+     "t": "Gave users three interactive views of flagged activity in a **Streamlit** app"
+    },
+    {
+     "g": "store",
+     "for": [
+      "backend",
+      "data",
+      "systems"
+     ],
+     "t": "Stored flagged cases in **Firebase** with timestamps and review status"
+    },
+    {
+     "g": "store",
+     "for": [
+      "quality",
+      "support"
+     ],
+     "t": "Kept a reviewable record of flagged cases in **Firebase**"
+    },
+    {
+     "g": "code",
+     "for": [
+      "backend",
+      "systems",
+      "quality"
+     ],
+     "t": "Split the code into **five modular classes** and kept API keys out of the source"
+    }
+   ]
+  },
+  "Frutica": {
+   "names": [
+    "Frutica"
+   ],
+   "fit": {
+    "backend": 9,
+    "quality": 6,
+    "support": 6,
+    "data": 5,
+    "systems": 4,
+    "graphics": 4,
+    "ml": 5
+   },
+   "stack": {
+    "*": [
+     "JavaScript",
+     "Node.js",
+     "Express",
+     "SQLite"
+    ],
+    "backend": [
+     "JavaScript",
+     "Node.js",
+     "Express",
+     "SQLite",
+     "HTML/CSS"
+    ],
+    "data": [
+     "SQLite",
+     "Node.js",
+     "REST APIs",
+     "JSON"
+    ],
+    "graphics": [
+     "JavaScript",
+     "HTML/CSS",
+     "Leaflet"
+    ]
+   },
+   "bullets": [
+    {
+     "g": "api",
+     "for": [
+      "backend",
+      "systems",
+      "support"
+     ],
+     "t": "Developed a **REST API** in Node.js and Express with 8 routes for products, orders, and messages"
+    },
+    {
+     "g": "api",
+     "for": [
+      "data",
+      "ml"
+     ],
+     "t": "Modelled products, orders, and contact messages across **four SQLite tables**"
+    },
+    {
+     "g": "price",
+     "for": [
+      "backend",
+      "systems"
+     ],
+     "t": "Recalculated order prices on the server so altered browser values are ignored"
+    },
+    {
+     "g": "price",
+     "for": [
+      "quality",
+      "data",
+      "support"
+     ],
+     "t": "Enforced **server-side validation** on order prices instead of trusting the browser"
+    },
+    {
+     "g": "offline",
+     "for": [
+      "backend",
+      "support",
+      "systems"
+     ],
+     "t": "Kept product pages working during API outages with a local **JSON** fallback"
+    },
+    {
+     "g": "offline",
+     "for": [
+      "quality",
+      "systems"
+     ],
+     "t": "Handled failed requests with fallbacks for product data, search, and maps"
+    },
+    {
+     "g": "media",
+     "for": [
+      "backend",
+      "graphics",
+      "quality"
+     ],
+     "t": "Cut hero video size by **88%** and served two formats for cross-browser playback"
+    },
+    {
+     "g": "pages",
+     "for": [
+      "backend",
+      "graphics"
+     ],
+     "t": "Designed a responsive storefront with 20 product pages, an interactive map, and a mobile menu"
+    },
+    {
+     "g": "search",
+     "for": [
+      "data",
+      "ml",
+      "backend"
+     ],
+     "t": "Connected fruit search to a public nutrition **API**"
+    }
+   ]
+  },
+  "B-Spline 3D Animation Engine": {
+   "names": [
+    "B-Spline 3D Animation Engine"
+   ],
+   "fit": {
+    "graphics": 9,
+    "systems": 9,
+    "quality": 3,
+    "backend": 3,
+    "data": 3,
+    "ml": 2,
+    "support": 1
+   },
+   "stack": {
+    "*": [
+     "C",
+     "OpenGL",
+     "GLUT"
+    ]
+   },
+   "bullets": [
+    {
+     "g": "engine",
+     "for": [
+      "systems",
+      "graphics"
+     ],
+     "t": "Wrote a real-time 3D engine in **C** and **OpenGL** that animates a snake along B-Spline curves"
+    },
+    {
+     "g": "engine",
+     "for": [
+      "graphics",
+      "ml",
+      "data"
+     ],
+     "t": "Turned a sinusoidal motion model into real-time 3D animation in **C**"
+    },
+    {
+     "g": "curve",
+     "for": [
+      "systems",
+      "ml",
+      "data",
+      "quality"
+     ],
+     "t": "Computed smooth motion paths from 40 control points with 50 samples per segment"
+    },
+    {
+     "g": "mesh",
+     "for": [
+      "graphics",
+      "systems"
+     ],
+     "t": "Generated a 16-sided body along each curve and redrew it as the shape moved"
+    },
+    {
+     "g": "camera",
+     "for": [
+      "graphics",
+      "backend"
+     ],
+     "t": "Programmed a follow camera that keeps the subject centred through its full range of movement"
+    },
+    {
+     "g": "smooth",
+     "for": [
+      "systems",
+      "quality",
+      "graphics"
+     ],
+     "t": "Optimized rendering and camera transitions for smooth, stable motion"
+    }
+   ]
+  },
+  "Virtual Reality Museum": {
+   "names": [
+    "Virtual Reality Museum"
+   ],
+   "fit": {
+    "graphics": 10,
+    "backend": 5,
+    "support": 5,
+    "quality": 5,
+    "systems": 5,
+    "data": 2,
+    "ml": 2
+   },
+   "stack": {
+    "*": [
+     "Java",
+     "Java3D",
+     "Blender"
+    ],
+    "support": [
+     "Java",
+     "Java3D",
+     "Scrum"
+    ],
+    "quality": [
+     "Java",
+     "Java3D",
+     "Scrum"
+    ],
+    "backend": [
+     "Java",
+     "Java3D",
+     "Scrum"
+    ]
+   },
+   "bullets": [
+    {
+     "g": "lead",
+     "for": [
+      "support",
+      "backend",
+      "quality"
+     ],
+     "t": "Directed a **four-person Scrum team** that finished two weeks ahead of schedule"
+    },
+    {
+     "g": "lead",
+     "for": [
+      "quality",
+      "systems",
+      "graphics",
+      "data",
+      "ml"
+     ],
+     "t": "Ran sprint planning and **code reviews** for a team of four, finishing two weeks early"
+    },
+    {
+     "g": "build",
+     "for": [
+      "graphics",
+      "backend"
+     ],
+     "t": "Created an explorable museum in **Java** with 15+ interactive exhibits across 5 lighting zones"
+    },
+    {
+     "g": "build",
+     "for": [
+      "support",
+      "data",
+      "ml"
+     ],
+     "t": "Delivered a 3D museum in **Java** that visitors explore through 15+ exhibits"
+    },
+    {
+     "g": "fps",
+     "for": [
+      "systems",
+      "graphics",
+      "quality"
+     ],
+     "t": "Tuned the Java3D rendering pipeline to hold a steady **60 FPS**"
+    },
+    {
+     "g": "assets",
+     "for": [
+      "graphics"
+     ],
+     "t": "Modelled and textured 20+ assets in **Blender**, with sound and animation"
+    },
+    {
+     "g": "move",
+     "for": [
+      "graphics",
+      "backend",
+      "systems"
+     ],
+     "t": "Implemented 360° navigation and collision detection through a 3D space"
+    }
+   ]
+  }
+ },
+ "work": [
+  {
+   "match": "Mentor",
+   "title": "Robotics Mentor",
+   "when": "January 2026",
+   "org": "Black Boys Code",
+   "place": "Windsor, ON",
+   "bullets": [
+    {
+     "g": "teach",
+     "for": [
+      "backend",
+      "systems",
+      "graphics"
+     ],
+     "t": "Mentored 5 high school students as they built and programmed **LEGO SPIKE Prime** robots"
+    },
+    {
+     "g": "teach",
+     "for": [
+      "ml",
+      "data",
+      "support",
+      "quality"
+     ],
+     "t": "Taught programming and sensor basics to 5 high school students through robotics"
+    },
+    {
+     "g": "outcome",
+     "for": [
+      "data",
+      "quality",
+      "ml"
+     ],
+     "t": "Saw **90%** of the group complete an autonomous navigation challenge"
+    },
+    {
+     "g": "outcome",
+     "for": [
+      "support",
+      "backend",
+      "systems",
+      "graphics"
+     ],
+     "t": "Guided students through autonomous navigation challenges, which **90%** completed"
+    },
+    {
+     "g": "adapt",
+     "for": [
+      "support",
+      "ml"
+     ],
+     "t": "Broke coding concepts into steps that matched each student's skill level"
+    },
+    {
+     "g": "adapt",
+     "for": [
+      "data",
+      "backend",
+      "graphics"
+     ],
+     "t": "Adapted examples so students at different levels could all progress"
+    },
+    {
+     "g": "event",
+     "for": [
+      "support",
+      "systems",
+      "quality"
+     ],
+     "t": "Solved hardware and app connectivity issues during a workshop for **15+ participants**"
+    },
+    {
+     "g": "event",
+     "for": [
+      "backend",
+      "data",
+      "graphics"
+     ],
+     "t": "Partnered with 3 mentors to run a 4-hour workshop for **15+ participants**"
+    }
+   ]
+  },
+  {
+   "always": true,
+   "title": "Sales Data Analyst",
+   "when": "2026",
+   "org": "Elyni Global Resources",
+   "place": "Remote",
+   "bullets": [
+    {
+     "g": "book",
+     "for": [
+      "data",
+      "backend",
+      "support"
+     ],
+     "t": "Turned the director's requirements into an **Excel** workbook with a monthly tracker and KPI dashboard"
+    },
+    {
+     "g": "book",
+     "for": [
+      "ml",
+      "quality",
+      "systems",
+      "graphics"
+     ],
+     "t": "Organized company sales data into one **Excel** workbook with monthly totals and KPIs"
+    },
+    {
+     "g": "auto",
+     "for": [
+      "backend",
+      "systems",
+      "data"
+     ],
+     "t": "Automated stock alerts and margin highlighting with formulas and conditional formatting"
+    },
+    {
+     "g": "auto",
+     "for": [
+      "support",
+      "ml",
+      "quality",
+      "graphics"
+     ],
+     "t": "Set up formula-driven alerts so stock and margin changes stand out"
+    },
+    {
+     "g": "check",
+     "for": [
+      "quality",
+      "data",
+      "ml"
+     ],
+     "t": "Reported a **data-quality issue** where revenue matched cost, which made profit figures unreliable"
+    },
+    {
+     "g": "check",
+     "for": [
+      "support",
+      "backend",
+      "systems",
+      "graphics"
+     ],
+     "t": "Noticed that revenue and cost were identical and raised it with the director"
+    }
+   ]
+  }
+ ],
+ "skills": {
+  "lang": [
+   "Python",
+   "Java",
+   "C/C++",
+   "JavaScript",
+   "TypeScript",
+   "SQL",
+   "Bash",
+   "HTML/CSS",
+   "C#"
+  ],
+  "ml": [
+   "scikit-learn",
+   "LLMs",
+   "RAG",
+   "Gemini API",
+   "QLoRA",
+   "FAISS",
+   "PyTorch",
+   "TensorFlow"
+  ],
+  "data": [
+   "Pandas",
+   "NumPy",
+   "Plotly",
+   "Power BI",
+   "Tableau",
+   "Excel",
+   "SQLite",
+   "Jupyter"
+  ],
+  "web": [
+   "React",
+   "Node.js",
+   "Express",
+   "REST APIs",
+   "Bootstrap",
+   "WordPress",
+   "Firebase"
+  ],
+  "cloud": [
+   "AWS",
+   "Azure",
+   "Docker",
+   "CI/CD",
+   "Linux"
+  ],
+  "graphics": [
+   "OpenGL",
+   "WebGL",
+   "CUDA",
+   "Blender",
+   "Unity",
+   "Java3D"
+  ],
+  "tools": [
+   "Git",
+   "GitHub",
+   "LaTeX"
+  ],
+  "design": [
+   "Figma",
+   "Canva",
+   "Affinity"
+  ],
+  "editors": [
+   "VS Code",
+   "IntelliJ",
+   "Eclipse"
+  ],
+  "practice": [
+   "Agile",
+   "Scrum",
+   "Code reviews",
+   "Object-oriented programming"
+  ]
+ },
+ "projectSkills": [
+  "QLoRA",
+  "FAISS",
+  "SQLite",
+  "Plotly",
+  "Excel"
+ ],
+ "rows": {
+  "ml": [
+   [
+    [
+     "AI & Machine Learning",
+     "Machine Learning"
+    ],
+    [
+     "ml"
+    ]
+   ],
+   [
+    [
+     "Languages",
+     "Programming"
+    ],
+    [
+     "lang"
+    ]
+   ],
+   [
+    [
+     "Data",
+     "Data & Analysis"
+    ],
+    [
+     "data"
+    ]
+   ],
+   [
+    [
+     "Cloud & Tools",
+     "Platforms & Tools"
+    ],
+    [
+     "cloud",
+     "tools"
+    ]
+   ],
+   [
+    [
+     "Practices",
+     "Ways of Working"
+    ],
+    [
+     "practice"
+    ]
+   ]
+  ],
+  "data": [
+   [
+    [
+     "Data & Analytics",
+     "Data & Visualization"
+    ],
+    [
+     "data"
+    ]
+   ],
+   [
+    [
+     "Languages",
+     "Programming"
+    ],
+    [
+     "lang"
+    ]
+   ],
+   [
+    [
+     "Machine Learning",
+     "AI & Modelling"
+    ],
+    [
+     "ml"
+    ]
+   ],
+   [
+    [
+     "Cloud & Tools",
+     "Platforms & Tools"
+    ],
+    [
+     "cloud",
+     "tools"
+    ]
+   ],
+   [
+    [
+     "Practices",
+     "Ways of Working"
+    ],
+    [
+     "practice"
+    ]
+   ]
+  ],
+  "backend": [
+   [
+    [
+     "Languages",
+     "Programming"
+    ],
+    [
+     "lang"
+    ]
+   ],
+   [
+    [
+     "Web & APIs",
+     "Frameworks & APIs"
+    ],
+    [
+     "web"
+    ]
+   ],
+   [
+    [
+     "Cloud & DevOps",
+     "Cloud & Tools"
+    ],
+    [
+     "cloud",
+     "tools"
+    ]
+   ],
+   [
+    [
+     "Data & AI",
+     "Data & Machine Learning"
+    ],
+    [
+     "data",
+     "ml"
+    ]
+   ],
+   [
+    [
+     "Practices",
+     "Ways of Working"
+    ],
+    [
+     "practice"
+    ]
+   ]
+  ],
+  "systems": [
+   [
+    [
+     "Languages",
+     "Programming"
+    ],
+    [
+     "lang"
+    ]
+   ],
+   [
+    [
+     "Systems & DevOps",
+     "Systems & Cloud"
+    ],
+    [
+     "cloud",
+     "tools"
+    ]
+   ],
+   [
+    [
+     "Graphics & GPU",
+     "GPU & Graphics"
+    ],
+    [
+     "graphics"
+    ]
+   ],
+   [
+    [
+     "Data & AI",
+     "Machine Learning & Data"
+    ],
+    [
+     "ml",
+     "data"
+    ]
+   ],
+   [
+    [
+     "Practices",
+     "Ways of Working"
+    ],
+    [
+     "practice"
+    ]
+   ]
+  ],
+  "graphics": [
+   [
+    [
+     "Graphics & 3D",
+     "Real-Time Graphics"
+    ],
+    [
+     "graphics"
+    ]
+   ],
+   [
+    [
+     "Languages",
+     "Programming"
+    ],
+    [
+     "lang"
+    ]
+   ],
+   [
+    [
+     "Web & Design",
+     "Interface & Design"
+    ],
+    [
+     "web",
+     "design"
+    ]
+   ],
+   [
+    [
+     "Tools & Platforms",
+     "Platforms & Tools"
+    ],
+    [
+     "tools",
+     "cloud"
+    ]
+   ],
+   [
+    [
+     "Practices",
+     "Ways of Working"
+    ],
+    [
+     "practice"
+    ]
+   ]
+  ],
+  "quality": [
+   [
+    [
+     "Languages",
+     "Programming"
+    ],
+    [
+     "lang"
+    ]
+   ],
+   [
+    [
+     "Testing & Practices",
+     "Quality & Practices"
+    ],
+    [
+     "practice",
+     "tools"
+    ]
+   ],
+   [
+    [
+     "Web & APIs",
+     "Frameworks & APIs"
+    ],
+    [
+     "web"
+    ]
+   ],
+   [
+    [
+     "Data & AI",
+     "Data & Machine Learning"
+    ],
+    [
+     "data",
+     "ml"
+    ]
+   ],
+   [
+    [
+     "Platforms",
+     "Cloud & Systems"
+    ],
+    [
+     "cloud"
+    ]
+   ]
+  ],
+  "support": [
+   [
+    [
+     "Systems & Cloud",
+     "Platforms & Systems"
+    ],
+    [
+     "cloud",
+     "tools"
+    ]
+   ],
+   [
+    [
+     "Languages",
+     "Scripting & Programming"
+    ],
+    [
+     "lang"
+    ]
+   ],
+   [
+    [
+     "Data & Reporting",
+     "Data & Office"
+    ],
+    [
+     "data"
+    ]
+   ],
+   [
+    [
+     "Web & APIs",
+     "Web & Applications"
+    ],
+    [
+     "web"
+    ]
+   ],
+   [
+    [
+     "Practices",
+     "Ways of Working"
+    ],
+    [
+     "practice"
+    ]
+   ]
+  ]
+ },
+ "courses": {
+  "ml": [
+   "Algorithms",
+   "Theory of Computation",
+   "Database",
+   "Software Engineering",
+   "Programming Languages",
+   "Object-Oriented"
+  ],
+  "data": [
+   "Database",
+   "Algorithms",
+   "Software Development",
+   "Theory of Computation",
+   "Software Engineering",
+   "Networks"
+  ],
+  "backend": [
+   "Software Engineering",
+   "Database",
+   "Advanced Website",
+   "Object-Oriented Software",
+   "Algorithms",
+   "Networks",
+   "Operating"
+  ],
+  "systems": [
+   "Operating",
+   "Computer Architecture",
+   "Networks",
+   "System Programming",
+   "Algorithms",
+   "Translators"
+  ],
+  "graphics": [
+   "Computer Graphics",
+   "Algorithms",
+   "Object-Oriented Programming",
+   "System Programming",
+   "Computer Architecture",
+   "Software Development"
+  ],
+  "quality": [
+   "Software Engineering",
+   "Object-Oriented Software",
+   "Algorithms",
+   "Database",
+   "Operating",
+   "Software Development"
+  ],
+  "support": [
+   "Operating",
+   "Networks",
+   "Database",
+   "End-Users",
+   "Cyber",
+   "Software Development"
+  ]
+ }
+}

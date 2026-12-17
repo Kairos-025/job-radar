@@ -348,16 +348,28 @@ a.now-item:hover { border-color: var(--fg); transform: translateY(-2px); }
 .r-side { display: grid; gap: 16px; }
 .r-side .now-item p + p { margin-top: 8px; }
 .r-frame { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-.sheet { width: 816px; height: 1056px; padding: 46px 48px; background: #fff; color: #000; font: 13.1px/1.32 "LM", Georgia, serif; transform-origin: 0 0; overflow: hidden; }
-.sheet a { text-decoration: none; }
-.sheet h1 { font: 400 33px/1 "LM Caps", "LM", serif; font-weight: 700; text-align: center; margin: 0 0 5px; letter-spacing: 0; }
+.sheet { width: 816px; height: 1056px; padding: 45px 48px 40px; background: #fff; color: #000; font: 13.3px/1.2 "LM", Georgia, serif; transform-origin: 0 0; overflow: hidden; }
+.sheet a { color: #000; text-decoration: none; }
+.sheet h1 { font: 700 33px/1 "LM", serif; text-align: center; margin: 0 0 4px; letter-spacing: 0; }
 .sheet .line { text-align: center; margin: 0; }
-.sheet h2 { font: 400 16px/1.1 "LM Caps", "LM", serif; letter-spacing: 0; margin: 11px 0 5px; padding-bottom: 2px; border-bottom: 1px solid #000; }
-.sheet ul { margin: 2px 0 6px; padding-left: 30px; }
-.sheet li { padding-left: 2px; margin: 1.5px 0; }
-.sheet .row { display: flex; justify-content: space-between; gap: 14px; margin-left: 12px; }
+.sheet h2 { font: 400 16px/1.1 "LM Caps", "LM", serif; letter-spacing: 0; margin: 12px 0 6px; padding-bottom: 2px; border-bottom: 1px solid #000; }
+.sheet ul { list-style: none; margin: 3px 0 7px; padding: 0 0 0 47px; }
+.sheet ul.wide { padding-left: 36px; margin-top: 5px; }
+.sheet li { position: relative; margin: 0 0 3px; padding: 0; }
+.sheet ul.wide li { margin-bottom: 5px; }
+.sheet li::before { content: ""; position: absolute; left: -13px; top: .5em; width: 4px; height: 4px; border-radius: 50%; background: #000; }
+.sheet .row { display: flex; justify-content: space-between; gap: 14px; margin: 0 8px 0 14px; font-size: 14.6px; line-height: 1.22; }
+.sheet .row.it { font-style: italic; font-size: 13.3px; }
+.sheet .row.pr { font-size: 13.3px; }
+.sheet .row.pr span:last-child { font-size: 14.6px; }
 .sheet .row span:last-child { white-space: nowrap; }
-.sheet .sk { margin: 0 0 0 12px; }
+.sheet .sk { margin: 0 0 1px 14px; }
+.sheet.tight { line-height: 1.16; padding-top: 40px; }
+.sheet.tight h2 { margin: 8px 0 4px; }
+.sheet.tight ul { margin: 1px 0 4px; }
+.sheet.tight li { margin-bottom: 1.6px; }
+.sheet.tight ul.wide li { margin-bottom: 2.4px; }
+.sheet.tight .row { line-height: 1.16; }
 @media (max-width: 900px) { .r-grid { grid-template-columns: minmax(0, 1fr); } }
 @page { size: letter; margin: 0; }
 @media print {
