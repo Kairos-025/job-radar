@@ -1,0 +1,105 @@
+import json
+import sys
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+from unittest import mock
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "finder"))
+import main
+import rules
+import sources
+
+LIST = """| Company | Role | Location | Apply | Date Posted |
+|---|---|---|:-:|---|
+| Acme | Software Developer Co-op (Summer 2027) | Toronto, ON | [![Apply](https://img.shields.io/x)](https://acme.wd3.myworkdayjobs.com/en-US/Jobs/job/Toronto/Dev_R1) | Dec 11, 2026 |
+| ↳ | QA Intern (Winter 2027) | Halifax, NS | [![Apply](https://img.shields.io/x)](https://jobs.lever.co/acme/1) | Dec 12, 2026 |
+| Shut | Data Intern | Calgary, AB | Closed🔒 | Dec 10, 2026 |
+"""
+ANSWERS = {
+    "acme.wd3.myworkdayjobs.com/wday/cxs/acme/Jobs/job/Toronto/Dev_R1": {"jobPostingInfo": {"jobDescription": "<p>Java, SQL and C++. Full-time, hybrid. Attach your transcript.</p>", "timeType": "Full time", "endDate": "2027-01-17"}},
+    "greenhouse.io/v1/boards/lyft": {"jobs": [
+        {"title": "Senior Software Engineer", "absolute_url": "https://x.co/1", "location": {"name": "Toronto, ON"}, "first_published": "2026-12-10T00:00:00Z", "content": ""},
+        {"title": "Software Engineer, New Grad", "absolute_url": "https://x.co/2", "location": {"name": "Toronto, ON"}, "first_published": "2026-12-10T00:00:00Z", "content": "&lt;p&gt;Python and Kubernetes. Remote. 0-2 years of experience.&lt;/p&gt;", "company_name": "Lyft"},
+        {"title": "Junior Developer", "absolute_url": "https://x.co/4", "location": {"name": "Toronto, ON"}, "first_published": "2026-12-09T00:00:00Z", "content": ""},
+        {"title": "Junior Data Analyst", "absolute_url": "https://x.co/3", "location": {"name": "New York, NY"}, "first_published": "2026-12-10T00:00:00Z", "content": ""}]},
+    "ashbyhq.com": {"jobs": [{"title": "Junior Support Developer", "location": "Windsor, ON", "employmentType": "PartTime", "workplaceType": "OnSite", "publishedAt": "2026-12-15T00:00:00Z", "jobUrl": "https://jobs.ashbyhq.com/s/1", "descriptionPlain": "Bash and Linux."},
+                             {"title": "Junior Web Developer", "location": "Regina, SK", "employmentType": "JobShare", "workplaceType": "Hybrid", "publishedAt": "2026-12-15T00:00:00Z", "jobUrl": "https://jobs.ashbyhq.com/s/2", "descriptionPlain": "React."}]},
+    "api.lever.co/v0/postings/acme": [{"text": "QA Intern (Winter 2027)", "categories": {"commitment": "Intern", "location": "Halifax, NS"}, "hostedUrl": "https://jobs.lever.co/acme/1", "createdAt": 1797000000000, "descriptionPlain": "Selenium and Python. On-site."}],
+}
+FOLIO = {"fields": {"status": {"mapValue": {"fields": {"open": {"booleanValue": True}}}}, "strong": {"arrayValue": {"values": [{"stringValue": "Python"}]}},
+                    "skills": {"arrayValue": {"values": [{"mapValue": {"fields": {"group": {"stringValue": "Tools"}, "items": {"arrayValue": {"values": [{"stringValue": "Python"}, {"stringValue": "Zig"}]}}}}}]}}}}
+
+
+def fake_get(url, tries=2):
+    if url == sources.LIST:
+        return LIST
+    if url == sources.PORTFOLIO:
+        return json.dumps(FOLIO)
+    for part, answer in ANSWERS.items():
+        if part in url:
+            return json.dumps(answer)
+    raise OSError("no such board")
+
+
+class Finder(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        (self.root / "finder").mkdir()
+        (self.root / "finder" / "companies.json").write_text('{"greenhouse": ["lyft"], "ashby": ["s"], "lever": []}')
+        for p in (mock.patch.object(main, "ROOT", self.root), mock.patch.object(main, "DATA", self.root / "app" / "data"), mock.patch.object(sources, "get", fake_get)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def run_at(self, hour):
+        main.run(datetime(2026, 12, 17, hour, tzinfo=ZoneInfo("America/Toronto")))
+        return json.loads((self.root / "app" / "data" / "jobs.json").read_text())
+
+    def test_finds_sorts_and_reads_jobs(self):
+        jobs = {j["title"]: j for j in self.run_at(12)["jobs"]}
+        self.assertEqual(set(jobs), {"Software Developer Co-op (Summer 2027)", "QA Intern (Winter 2027)", "Software Engineer, New Grad", "Junior Support Developer", "Junior Web Developer"})
+        dev = jobs["Software Developer Co-op (Summer 2027)"]
+        self.assertEqual((dev["type"], dev["hours"], dev["mode"], dev["start"], dev["deadline"]), ("Co-op/Internship", "Full-time", "Hybrid", "Summer 2027", "2027-01-17"))
+        self.assertTrue(dev["transcript"])
+        self.assertEqual(dev["skills"], ["Java", "C++", "SQL"])
+        self.assertEqual(jobs["Software Engineer, New Grad"]["type"], "Entry-level")
+        self.assertEqual((jobs["Junior Support Developer"]["hours"], jobs["Junior Support Developer"]["mode"]), ("Part-time", "On-site"))
+        self.assertEqual(jobs["QA Intern (Winter 2027)"]["skills"], ["Python", "Selenium"])
+
+    def test_unknown_hours_become_a_new_category(self):
+        self.assertEqual(next(j for j in self.run_at(12)["jobs"] if "Web" in j["title"])["hours"], "Job share")
+
+    def test_new_portfolio_skill_is_recognised(self):
+        self.assertIn("Zig", rules.skills_in("We use Zig here", ["Zig"]))
+
+    def test_alerts_once_and_waits_for_morning(self):
+        self.run_at(12)
+        ANSWERS["ashbyhq.com"]["jobs"].append({"title": "Junior Cloud Developer", "location": "Calgary, AB", "jobUrl": "https://jobs.ashbyhq.com/s/3", "publishedAt": "2026-12-17T00:00:00Z", "descriptionPlain": "AWS"})
+        self.addCleanup(ANSWERS["ashbyhq.com"]["jobs"].pop)
+        with mock.patch.object(main, "notify") as sent:
+            self.run_at(3)
+            sent.assert_not_called()
+            self.run_at(8)
+            self.assertEqual([j["title"] for j in sent.call_args[0][0]], ["Junior Cloud Developer"])
+            self.run_at(9)
+            self.assertEqual(sent.call_args[0][0], [])
+
+    def test_pauses_when_not_open_to_work(self):
+        before = len(self.run_at(12)["jobs"])
+        FOLIO["fields"]["status"]["mapValue"]["fields"]["open"]["booleanValue"] = False
+        self.addCleanup(lambda: FOLIO["fields"]["status"]["mapValue"]["fields"]["open"].update(booleanValue=True))
+        after = self.run_at(13)
+        self.assertTrue(after["paused"])
+        self.assertEqual(len(after["jobs"]), before)
+
+    def test_closed_job_leaves_the_list(self):
+        self.run_at(12)
+        with mock.patch.object(sources, "public_list", lambda: iter([{"title": "Other Intern", "company": "B", "place": "Toronto, ON", "link": "https://b.co", "posted": "Dec 1, 2026"}])):
+            titles = [j["title"] for j in self.run_at(13)["jobs"]]
+        self.assertNotIn("Software Developer Co-op (Summer 2027)", titles)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,393 @@
+import ICONS from "./icons.js";
+
+const PORTFOLIO = "https://firestore.googleapis.com/v1/projects/kairos-portfolio/databases/(default)/documents/portfolio/main";
+const FIREBASE = "https://www.gstatic.com/firebasejs/13.2.0/";
+const INSIDE_CLAUDE = Boolean(window.claude) || /claude/.test(location.hostname);
+const PAGE = 24;
+const MAX_DAYS = 7;   // jobs posted longer ago than this are hidden, unless you applied
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+};
+const icon = name => {
+  const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
+  s.setAttribute("viewBox", "0 -960 960 960"); s.setAttribute("class", "i"); s.setAttribute("aria-hidden", "true");
+  p.setAttribute("d", ICONS[name]); s.append(p);
+  return s;
+};
+const button = (cls, text, name, onclick) => {
+  const b = el("button", cls); b.type = "button";
+  if (name) b.append(icon(name));
+  b.append(text); b.onclick = onclick;
+  return b;
+};
+const link = (cls, text, name, href) => {
+  const a = el("a", cls); a.href = href; a.target = "_blank"; a.rel = "noopener";
+  if (name) a.append(icon(name));
+  a.append(text);
+  return a;
+};
+const saved = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem("radar-" + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("radar-" + k, JSON.stringify(v)); } catch { /* private mode */ } }
+};
+const toast = text => {
+  $("toast").textContent = text; $("toast").hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { $("toast").hidden = true; }, 3600);
+};
+const safe = url => /^https:\/\//.test(url || "");
+const place = j => (j.place || "").replace(/, Canada$/, "");
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const nice = s => { const d = new Date(s + "T12:00"); return isNaN(d) ? "" : d.toLocaleDateString([], { month: "short", day: "numeric" }); };
+
+let all = [], jobs = [], info = {}, extra = { skills: [], projects: {} }, shown = PAGE;
+let folio = saved.get("folio", null) || { open: true, groups: [], strong: [], projects: [], experience: [], education: [], certificates: [] };
+let marks = INSIDE_CLAUDE ? {} : saved.get("marks", {});
+let on = saved.get("filters", {}), sort = saved.get("sort", "Newest");
+let db = null, desk = null, cloud = null, installer = null, seen = saved.get("seen", null);
+
+/* ---------- portfolio ---------- */
+const unwrap = v => {
+  if (v.mapValue) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, unwrap(x)]));
+  if (v.arrayValue) return (v.arrayValue.values || []).map(unwrap);
+  if ("integerValue" in v) return Number(v.integerValue);
+  return Object.values(v)[0];
+};
+const list = v => Array.isArray(v) ? v : [];
+function fromPortfolio(d, time) {
+  return {
+    open: d.status?.open !== false, saved: time, place: d.location || "Windsor, ON",
+    groups: list(d.skills).map(g => ({ group: g.group, items: list(g.items) })), strong: list(d.strong),
+    projects: list(d.projects).filter(p => p.shown !== false).map(p => ({ title: p.title, date: p.date, stack: list(p.stack), bullets: list(p.bullets), metrics: list(p.metrics) })),
+    experience: list(d.experience), education: list(d.education),
+    certificates: list(d.certificates).filter(c => c.shown !== false)
+  };
+}
+function fromCopy(d) {
+  return {
+    open: d.open !== false, saved: d.saved, place: d.location || "Windsor, ON", changes: d.changes,
+    groups: list(d.groups).length ? d.groups : [{ group: "Skills", items: list(d.skills) }], strong: list(d.strong),
+    projects: list(d.projects).filter(p => p.shown), experience: list(d.experience), education: [], certificates: []
+  };
+}
+async function loadPortfolio() {
+  const r = await fetch(PORTFOLIO, { cache: "no-store" });
+  if (!r.ok) throw new Error(r.status);
+  const d = await r.json();
+  folio = fromPortfolio(unwrap({ mapValue: { fields: d.fields } }), d.updateTime);
+  saved.set("folio", folio);
+}
+
+/* ---------- matching ---------- */
+const SAME = { "c++": ["c/c++"], "c": ["c/c++"], "git": ["github"], "unix": ["linux"], "html": ["html/css"], "css": ["html/css"], "machine learning": ["scikit-learn", "pytorch", "tensorflow"], "microsoft office": ["excel"] };
+let mySkills = new Set(), myStrong = new Set();
+const knows = s => { const k = s.toLowerCase(); return mySkills.has(k) || (SAME[k] || []).some(x => mySkills.has(x)); };
+const strongIn = s => { const k = s.toLowerCase(); return myStrong.has(k) || (SAME[k] || []).some(x => myStrong.has(x)); };
+function matchAll() {
+  mySkills = new Set([...folio.groups.flatMap(g => g.items), ...extra.skills].map(s => s.toLowerCase()));
+  myStrong = new Set(folio.strong.map(s => s.toLowerCase()));
+  for (const j of jobs) {
+    const wanted = j.skills || [...list(j.have), ...list(j.missing)], had = new Set(list(j.have));
+    j.yes = wanted.filter(s => had.has(s) || knows(s)); j.no = wanted.filter(s => !j.yes.includes(s));
+    j.fit = wanted.length ? Math.round(100 * j.yes.length / wanted.length) : null;
+    j.score = wanted.length ? j.yes.length / wanted.length * Math.min(1, .55 + wanted.length * .09) + .04 * j.yes.filter(strongIn).length : 0;
+    j.status = INSIDE_CLAUDE ? (j.status || "") : (marks[j.id] || "");
+  }
+}
+
+/* ---------- filters: built from whatever the jobs contain ---------- */
+const GROUPS = [
+  ["type", "Job type", ["Co-op/Internship", "Entry-level"]],
+  ["hours", "Hours", ["Full-time", "Part-time"]],
+  ["mode", "Where", ["Remote", "Hybrid", "On-site"]],
+  ["field", "Field", []],
+  ["start", "Starts", []],
+  ["status", "Progress", ["Applied", "Not for me"]]
+];
+const search = j => [j.title, j.company, j.place, j.type, j.hours, j.mode, j.field, j.start, ...j.yes, ...j.no].join(" ").toLowerCase();
+const passes = (j, skip) => GROUPS.every(([k]) => k === skip || !on[k] || j[k] === on[k]) && (on.status || skip === "status" || j.status !== "Not for me");
+function valuesOf(key, base) {
+  const extraValues = [...new Set(jobs.map(j => j[key]).filter(Boolean))].filter(v => !base.includes(v));
+  extraValues.sort(key === "start" ? (a, b) => when(a) - when(b) : undefined);
+  return [...base, ...extraValues];
+}
+const when = s => { const [a, y] = s.split(" "); return Number(y || 0) * 12 + ({ Winter: 0, January: 0, Spring: 3, May: 4, Summer: 4, Fall: 8, September: 8 }[a] ?? 11); };
+
+function drawFilters() {
+  const box = $("filters"); box.replaceChildren();
+  for (const [key, label, base] of GROUPS) {
+    const values = valuesOf(key, base);
+    if (!values.length) { delete on[key]; continue; }
+    if (on[key] && !values.includes(on[key])) delete on[key];
+    const row = el("div", "filter-row"), chips = el("div", "filters");
+    chips.setAttribute("role", "group"); chips.setAttribute("aria-label", label);
+    for (const v of values) {
+      const n = jobs.filter(j => j[key] === v && passes(j, key)).length;
+      const b = button("filter", v, null, () => {
+        const x = chips.scrollLeft; on[key] = on[key] === v ? undefined : v; saved.set("filters", on); shown = PAGE; drawJobs();
+        const again = document.querySelector(`[data-chip="${CSS.escape(key + v)}"]`); if (again) { again.parentElement.scrollLeft = x; again.focus({ preventScroll: true }); }
+      });
+      b.dataset.chip = key + v; b.append(el("i", "", String(n))); b.setAttribute("aria-pressed", on[key] === v);
+      chips.append(b);
+    }
+    row.append(el("span", "eyebrow", label), chips); box.append(row);
+  }
+  $("clear").hidden = !Object.values(on).some(Boolean) && !$("q").value;
+  const s = $("sort"); s.replaceChildren(...["Newest", "Best match"].map(v => {
+    const b = button("filter", v, null, () => { sort = v; saved.set("sort", v); drawJobs(); }); b.setAttribute("aria-pressed", sort === v); return b;
+  }));
+}
+
+function visible() {
+  const words = $("q").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const r = jobs.filter(j => passes(j) && words.every(w => search(j).includes(w)));
+  const newest = (a, b) => (b.found || "").localeCompare(a.found || "") || (b.posted || "").localeCompare(a.posted || "");
+  return r.sort(sort === "Newest" ? newest : (a, b) => b.score - a.score || newest(a, b));
+}
+
+/* ---------- drawing ---------- */
+function card(j) {
+  const a = el("article", "project"); a.id = "job-" + j.id;
+  const top = el("div", "p-top"); top.append(el("span", "p-cats", [j.type, j.field].filter(Boolean).join(" · ")), el("span", "p-date", nice(j.posted || (j.found || "").slice(0, 10))));
+  const org = el("p"); org.append(el("span", "org", j.company), place(j) ? " · " + place(j) : "");
+  a.append(top, el("h3", "", j.title), org);
+  const facts = el("div", "metrics"), fact = (b, t) => { const m = el("span", "metric"); m.append(el("b", "", b), t); facts.append(m); };
+  if (j.fit != null) fact(j.fit + "%", " skill match");
+  if (j.start) fact(j.start, " start");
+  if (j.deadline) fact("Apply by", " " + nice(j.deadline));
+  fact(j.hours || "Hours", j.hours ? "" : " not stated"); fact(j.mode || "Work mode", j.mode ? "" : " not stated");
+  facts.style.marginTop = 0; a.append(facts);
+  const chips = (title, items, cls) => { if (!items.length) return; const w = el("div"), s = el("div", "stack"); items.forEach(x => s.append(el("span", cls(x), x))); w.append(el("p", "label", title), s); a.append(w); };
+  chips("You have", j.yes, s => strongIn(s) ? "star" : "have"); chips("It also wants", j.no, () => "miss");
+  if (!j.yes.length && !j.no.length) a.append(el("p", "", "The skills weren't in the listing. Open the posting to see them."));
+  const notes = [j.note, j.degree && "Check the degree requirement before you apply.", j.transcript && "Asks for a transcript.", j.returning && "You must be returning to school after the term."].filter(Boolean).join(" ");
+  if (notes) a.append(el("p", "", notes));
+  const act = el("div", "actions");
+  if (safe(j.link)) act.append(link("btn solid", "Open posting", "open_in_new", j.link));
+  if (!INSIDE_CLAUDE) act.append(button("btn", "Make resume", "description", () => { location.hash = "resume-" + j.id; }));
+  for (const [v, n] of [["Applied", "check_circle"], ["Not for me", "visibility_off"]]) {
+    const b = button("btn quiet", v, n, () => mark(j, v)); b.setAttribute("aria-pressed", j.status === v); act.append(b);
+  }
+  a.append(act);
+  return a;
+}
+function drawJobs() {
+  drawFilters();
+  const r = visible(), box = $("list");
+  box.replaceChildren(...r.slice(0, shown).map(card));
+  if (!r.length) box.append(el("p", "empty", jobs.length ? "No jobs match these filters. Clear one to see more." : `No jobs from the last ${MAX_DAYS} days yet. New ones appear here after the next check.`));
+  $("count").textContent = r.length === jobs.length ? `${r.length} jobs from the last ${MAX_DAYS} days` : `${r.length} of ${jobs.length} jobs`;
+  $("more").hidden = r.length <= shown;
+}
+function drawTop() {
+  const now = new Date(), today = iso(now), week = iso(new Date(now.getTime() + 7 * 864e5)), live = jobs.filter(j => j.status !== "Not for me");
+  $("status-text").textContent = folio.open ? "Open to work" : "Paused, not open to work";
+  $("now-date").textContent = now.toLocaleDateString([], { month: "long", year: "numeric" });
+  const soon = live.filter(j => j.deadline >= today && j.status !== "Applied").sort((a, b) => a.deadline.localeCompare(b.deadline));
+  $("facts").replaceChildren(...[[live.length, "jobs on the radar"], [live.filter(j => (j.found || "").startsWith(today)).length, "found today"], [soon.filter(j => j.deadline <= week).length, "closing this week"], [jobs.filter(j => j.status === "Applied").length, "applied"]].map(([n, t]) => { const f = el("div", "fact"); f.append(el("b", "", String(n)), el("span", "", t)); return f; }));
+  const best = live.filter(j => !j.status).sort((a, b) => b.score - a.score)[0];
+  const item = (label, j, text) => { const a = el(j ? "a" : "div", "now-item"); if (j) { a.href = "#job-" + j.id; a.onclick = () => focusJob(j.id); } a.append(el("span", "eyebrow", label), el("b", "", j ? j.title : text), el("p", "", j ? `${j.company}${place(j) ? ", " + place(j) : ""}` : "")); return a; };
+  const last = item("Last check", null, info.checked ? new Date(info.checked.replace(" ", "T")).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) : "Waiting");
+  last.lastChild.textContent = folio.open ? "It looks again every hour." : "The search starts again when the portfolio says open to work.";
+  $("now").replaceChildren(best?.score ? item("Best match", best) : item("Best match", null, "Nothing yet"), soon[0] ? item("Closes " + nice(soon[0].deadline), soon[0]) : item("Closing next", null, "No deadlines listed"), last);
+  const names = folio.strong.length ? folio.strong : folio.groups.flatMap(g => g.items).slice(0, 14);
+  $("ticker").replaceChildren(...[0, 1].flatMap(() => [...names, ...folio.groups.flatMap(g => g.items).filter(x => !names.includes(x)).slice(0, 14)]).map(s => el("span", strongIn(s) ? "strong" : "", s)));
+  $("strong-key").hidden = !folio.strong.length;
+  $("skills").replaceChildren(...folio.groups.filter(g => g.items.length).map(g => { const d = el("div", "skill-group"), s = el("div", "stack"); g.items.forEach(x => s.append(el("span", strongIn(x) ? "strong" : "", x))); d.append(el("h3", "", g.group), s); return d; }));
+  $("skills").style.gridTemplateColumns = folio.groups.length === 1 ? "minmax(0,1fr)" : "";
+  const count = {}; live.forEach(j => j.no.forEach(s => { count[s] = (count[s] || 0) + 1; }));
+  const gaps = Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  $("learn").hidden = !gaps.length; $("learn-list").replaceChildren(...gaps.map(([s, n]) => el("span", "miss", `${s} ${n}`)));
+  const t = folio.saved && new Date(folio.saved);
+  $("sync-note").textContent = (t && !isNaN(t) ? `Synced with the portfolio saved ${t.toLocaleDateString([], { month: "long", day: "numeric" })}. ` : "") + (folio.changes || "Change a skill, a project or Open to work there and this app follows.");
+  $("place").textContent = folio.place; $("checked").textContent = info.checked ? "checked " + info.checked : "";
+}
+const recent = j => (j.posted || (j.found || "").slice(0, 10)) >= iso(new Date(Date.now() - MAX_DAYS * 864e5));
+function draw() { jobs = all; matchAll(); jobs = all.filter(j => recent(j) || j.status === "Applied"); drawTop(); drawJobs(); }
+function focusJob(id) {
+  if (!jobs.some(j => j.id === id)) return;
+  on = {}; $("q").value = ""; shown = Math.max(PAGE, visible().findIndex(j => j.id === id) + 1); drawJobs();
+  setTimeout(() => $("job-" + id)?.scrollIntoView({ block: "start" }), 30);
+}
+
+/* ---------- progress marks ---------- */
+async function mark(j, v) {
+  const next = j.status === v ? "" : v;
+  try {
+    if (INSIDE_CLAUDE) await db.doc("jobs/" + j.id).update({ status: next });
+    else {
+      if (next) marks[j.id] = next; else delete marks[j.id];
+      saved.set("marks", marks); draw();
+      if (cloud) await cloud.save(marks);
+    }
+    toast(next ? `${j.company}: ${next.toLowerCase()}` : `${j.company}: mark cleared`);
+  } catch { toast(INSIDE_CLAUDE ? "That didn't save. Check your connection and try again." : "Saved here, but not synced to your other devices."); }
+}
+
+/* ---------- alerts ---------- */
+async function alertNew() {
+  const ids = jobs.map(j => j.id);
+  if (!seen) { seen = ids; saved.set("seen", seen); return; }
+  const fresh = jobs.filter(j => !seen.includes(j.id)).sort((a, b) => b.score - a.score);
+  if (!fresh.length) return;
+  seen = ids; saved.set("seen", seen);
+  const body = fresh.length === 1 ? `${fresh[0].title} at ${fresh[0].company}` : `${fresh.length} new jobs, including ${fresh[0].title} at ${fresh[0].company}`;
+  try {
+    if (desk?.notification) { if (await desk.permissions.state("notifications") === "granted") await desk.notification.show({ body: ("New job: " + body).slice(0, 290) }); }
+    else if ("Notification" in window && Notification.permission === "granted") {
+      const r = await navigator.serviceWorker?.ready;
+      r?.showNotification("Job radar", { body, icon: "images/icon-maskable.png", badge: "images/icon-192.png", data: "#job-" + fresh[0].id });
+    }
+  } catch { /* alerts are off */ }
+}
+
+/* ---------- installing on a phone ---------- */
+const APP_URL = "https://kairos-025.github.io/job-radar/";
+const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const onPhone = /android|iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const onApple = onPhone && !/android/i.test(navigator.userAgent);
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installer = e; drawSettings(); });
+addEventListener("appinstalled", () => { installer = null; drawSettings(); toast("Installed. Open Job radar from your home screen."); });
+async function install() {
+  if (installer) {
+    installer.prompt();
+    if ((await installer.userChoice).outcome === "accepted") installer = null;
+    return drawSettings();
+  }
+  const steps = onApple ? ["Open the app's page in Safari.", "Tap Share.", "Tap Add to Home Screen, then Add."] : ["Open the app's page in Chrome.", "Tap the three dots at the top right.", "Tap Add to Home screen, then Install."];
+  $("install-steps").replaceChildren(...(INSIDE_CLAUDE ? steps : steps.slice(1)).map(t => el("li", "", t)));
+  $("install-note").textContent = INSIDE_CLAUDE ? "The phone app runs from your GitHub, so its page opens only after the GitHub setup is finished." : "It then opens full screen with its own icon.";
+  $("install-actions").replaceChildren(...(INSIDE_CLAUDE ? [link("btn solid", "Open the app's page", "open_in_new", APP_URL)] : []), button("btn", "Close", null, () => $("install").close()));
+  $("install").showModal();
+}
+
+/* ---------- settings ---------- */
+function settingRow(title, text, ...controls) {
+  const r = el("div", "contact-row"), d = el("div"); d.append(el("span", "v", title), el("small", "", text)); r.append(d, ...controls); $("rows").append(r);
+}
+async function drawSettings() {
+  $("rows").replaceChildren(); $("app-action").replaceChildren();
+  if (INSIDE_CLAUDE) return drawClaudeSettings();
+  if (!installed() && (installer || onPhone)) {
+    $("app-action").append(button("btn", "Install app", onPhone ? "mobile_arrow_down" : "install_desktop", install));
+    settingRow("Install the app", "Gives it its own icon and window on this device.", button("copy", "Install", onPhone ? "mobile_arrow_down" : "install_desktop", install));
+  }
+  if ("Notification" in window) {
+    const s = Notification.permission;
+    settingRow("Alerts while the app is open", s === "denied" ? "Blocked. Allow notifications for this app in your device settings." : "Phone alerts when the app is closed come through ntfy.",
+      ...(s === "default" ? [button("copy", "Turn on", "notifications", async () => { await Notification.requestPermission(); drawSettings(); })] : s === "granted" ? [el("span", "eyebrow", "On")] : []));
+  }
+  const phone = el("input"); phone.id = "phone"; phone.type = "tel"; phone.placeholder = "Phone number"; phone.setAttribute("aria-label", "Phone number for resumes"); phone.value = saved.get("phone", "");
+  phone.oninput = () => saved.set("phone", phone.value.trim());
+  settingRow("Phone number for resumes", "Stays on this device. It is never uploaded.", phone);
+  settingRow("Sync Applied and Not for me", cloud ? "Your marks are the same on every device where you sign in." : "Sign in with the Google account you use to edit the portfolio.",
+    button("copy", cloud ? "Sign out" : "Sign in", "sync", () => cloud ? cloud.out() : signIn(true)));
+}
+async function drawClaudeSettings() {
+  if (desk?.notification) {
+    const st = await desk.permissions.state();
+    if (st.notifications === "prompt") {
+      const go = () => desk.permissions.request(["notifications", "menu-bar"]).then(() => { drawSettings(); tray(); }).catch(() => toast("Alerts could not be turned on. Try again."));
+      $("app-action").append(button("btn", "Turn on desktop alerts", "notifications", go));
+      settingRow("Desktop alerts", "A notification when new jobs arrive while the app is running.", button("copy", "Turn on", "notifications", go));
+    } else if (st.notifications === "granted") settingRow("Desktop alerts", "On while the app is running.", button("copy", "Send a test", "notifications", () => desk.notification.show({ body: "Job radar alerts are working." }).then(() => toast("Test alert sent."), () => toast("The alert could not be shown. Check your Windows notification settings."))));
+    else if (st.notifications === "denied") settingRow("Desktop alerts", "You turned these off.", button("copy", "Change", "settings", () => desk.permissions.manage().then(drawSettings).catch(() => {})));
+    else setTimeout(drawSettings, 15000);
+  } else if (desk?.install) {
+    const s = await desk.install.state();
+    if (s === "available") {
+      const go = () => desk.install.request().then(r => { if (r === "installed") toast("Installing. Open it from your Start menu."); else if (r !== "cancelled") toast("The install did not finish. Try the Share menu."); drawSettings(); }).catch(() => toast("The install did not start. Try the Share menu."));
+      $("app-action").append(button("btn", "Install as app", "install_desktop", go));
+      settingRow("Install the app", "Gives it its own icon and window on this computer.", button("copy", "Install", "install_desktop", go));
+    } else if (s === "installed" && desk.install.open) $("app-action").append(button("btn", "Open the installed app", "open_in_new", () => desk.install.open().catch(() => toast("Open it from your Start menu."))));
+  }
+  if (!desk?.notification) {
+    if (onPhone) $("app-action").append(button("btn", "Install on phone", "mobile_arrow_down", install));
+    settingRow("Phone app", "The standalone version, with its own icon on your phone.", button("copy", "Install on phone", "mobile_arrow_down", install));
+  }
+  settingRow("Phone alerts", "These come from the Claude app when a check finds a good match.");
+  settingRow("Resumes", "Claude makes one for the best matches and sends it with the alert.");
+}
+
+/* ---------- sign in, so marks follow you between devices ---------- */
+async function signIn(ask) {
+  try {
+    const [a, b, c] = await Promise.all(["app", "auth", "firestore"].map(n => import(FIREBASE + `firebase-${n}.js`)));
+    const app = a.initializeApp({ apiKey: "AIzaSyDilzJXYt-whu60u73Z9FU0AV_Nq2JWogY", authDomain: "kairos-portfolio.firebaseapp.com", projectId: "kairos-portfolio", appId: "1:436710765807:web:6542491f372d930e0a971a" }, "radar" + Date.now());
+    const auth = b.getAuth(app); await auth.authStateReady();
+    if (!auth.currentUser) { if (!ask) return; await b.signInWithPopup(auth, new b.GoogleAuthProvider()); }
+    const ref = c.doc(c.getFirestore(app), "radar", "marks"), snap = await c.getDocFromServer(ref);
+    marks = { ...marks, ...(snap.exists() ? snap.data().marks : {}) };
+    cloud = { save: m => c.setDoc(ref, { marks: m }), out: async () => { await b.signOut(auth); cloud = null; saved.set("cloud", false); drawSettings(); } };
+    await cloud.save(marks); saved.set("marks", marks); saved.set("cloud", true);
+    c.onSnapshot(ref, s => { if (cloud && s.exists()) { marks = s.data().marks || {}; saved.set("marks", marks); draw(); } });
+    draw(); drawSettings(); if (ask) toast("Signed in. Your marks now sync.");
+  } catch (e) {
+    cloud = null;
+    if (ask) toast(/permission/i.test(e.code || e.message) ? "Signed in, but the database rule is missing. See step 5 in SETUP." : "Sign-in did not finish. Try again.");
+  }
+}
+
+/* ---------- Claude desktop app ---------- */
+const glyph = (n, color) => { const c = el("canvas"); c.width = c.height = n; const x = c.getContext("2d"); x.scale(n / 840, n / 840); x.translate(-60, 900); x.fillStyle = color; x.fill(new Path2D(ICONS.radar)); return c.toDataURL("image/png"); };
+async function tray() {
+  if (!desk?.tray) return;
+  try {
+    if (await desk.permissions.state("menu-bar") !== "granted") return;
+    const menu = jobs.filter(j => safe(j.link) && !j.status).slice(0, 5).map(j => ({ label: `${j.title}, ${j.company}`.slice(0, 60), href: j.link }));
+    await desk.tray.set({ icon: glyph(64, matchMedia("(prefers-color-scheme: dark)").matches ? "#ffffff" : "#000000"), iconIsTemplate: false, toolTip: `${jobs.length} jobs on your radar`, menu: [{ label: "Open job radar", click: () => desk.window.show().catch(() => {}) }, { type: "separator" }, ...menu] });
+  } catch { /* no tray */ }
+}
+async function startInClaude() {
+  const fail = () => { if (!jobs.length) $("count").textContent = "The job list did not load. Check that you are signed in, then refresh."; };
+  const timer = setTimeout(fail, 10000);
+  window.claude?.use("desktop").then(async d => { desk = d; if (desk?.notification) desk.app.dock.setIcon(glyph(256, "#000000")).catch(() => {}); await drawSettings(); tray(); }).catch(() => {}) ?? drawSettings();
+  db = await window.claude?.use("db");
+  if (!db) { clearTimeout(timer); return fail(); }
+  db.doc("settings/portfolio").onSnapshot(s => { if (s.exists) { folio = fromCopy(s.data()); draw(); } }, () => {});
+  db.collection("jobs").onSnapshot(s => {
+    clearTimeout(timer);
+    if (s.metadata?.fromCache && !s.docs.length) return;
+    all = s.docs.map(d => ({ ...d.data(), id: d.id }));
+    info = { checked: all.map(j => j.found || "").sort().pop() };
+    draw(); if (!s.metadata?.fromCache) { alertNew(); tray(); }
+  }, fail);
+}
+
+/* ---------- on its own ---------- */
+async function refresh() {
+  const [a] = await Promise.allSettled([fetch("data/jobs.json", { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject(r.status)), loadPortfolio()]);
+  if (a.status === "fulfilled") { ({ jobs: all, ...info } = a.value); saved.set("last", a.value); }
+  else if (!all.length) { const last = saved.get("last", null); if (last) { ({ jobs: all, ...info } = last); toast("You're offline. Showing the last list."); } }
+  draw(); alertNew(); route();
+}
+async function startAlone() {
+  extra = await fetch("data/extra.json").then(r => r.json()).catch(() => extra);
+  await refresh(); drawSettings();
+  if (saved.get("cloud", false)) signIn(false);
+  setInterval(refresh, 15 * 60e3);
+  let away = 0;
+  document.addEventListener("visibilitychange", () => { if (document.hidden) away = Date.now(); else if (Date.now() - away > 60e3) refresh(); });
+  navigator.serviceWorker?.register("sw.js").catch(() => {});
+}
+
+/* ---------- pages ---------- */
+async function route() {
+  const h = decodeURIComponent(location.hash.slice(1)), resume = !INSIDE_CLAUDE && h.startsWith("resume-") && jobs.find(j => "resume-" + j.id === h);
+  $("top").hidden = Boolean(resume); $("settings").hidden = Boolean(resume); $("resume-view").hidden = !resume;
+  if (resume) { const { showResume } = await import("./resume.js"); showResume(resume, folio, extra, { $, el, button, icon, saved, toast, strongIn, knows }); scrollTo(0, 0); }
+  else if (h.startsWith("job-")) focusJob(h.slice(4));
+  else if (h && h !== "top") $(h)?.scrollIntoView();
+}
+addEventListener("hashchange", route);
+$("search").prepend(icon("search"));
+$("q").addEventListener("input", () => { shown = PAGE; drawJobs(); });
+$("more").onclick = () => { shown += PAGE; drawJobs(); };
+$("clear").onclick = () => { on = {}; saved.set("filters", on); $("q").value = ""; drawJobs(); };
+addEventListener("claude:export", e => e.detail.setRows("#list", jobs.map(j => ({ Job: j.title, Company: j.company, Place: j.place, Type: j.type, Hours: j.hours, Mode: j.mode, "Apply by": j.deadline, Status: j.status, Link: j.link, Missing: j.no.join(", ") }))));
+if (INSIDE_CLAUDE) startInClaude().then(route); else startAlone();

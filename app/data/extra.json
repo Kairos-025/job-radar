@@ -1,0 +1,14 @@
+{
+  "skills": ["Agile", "Scrum", "Data structures", "Algorithms", "Object-oriented programming", "Networking", "TCP/IP"],
+  "projects": {
+    "Fine-Tuning Large Language Models": {
+      "name": "Fine-Tuning Large Language Models (Capstone)",
+      "stack": ["Python", "Phi-3-mini", "QLoRA", "FAISS"],
+      "bullets": [
+        "Reached **85.4 F1** with a QLoRA adapter trained on 4,000 examples, 22.7 points above the best baseline",
+        "Compared prompting, **retrieval-augmented generation**, and fine-tuning on **1,000** SQuAD 2.0 questions",
+        "Coordinated each phase with a teammate through Git branches and **pull request reviews**"
+      ]
+    }
+  }
+}

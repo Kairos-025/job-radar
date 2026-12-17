@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kairos job radar</title>
+<meta name="claude:search" content="A job board app that lists new tech jobs in Canada, newest first or best match first. Filter by job type, hours, work mode, field and start, see which skills match and which are missing, and mark jobs as applied. Black and white, matching a personal portfolio. Also called a job tracker or job alerts app.">
+<meta name="description" content="New tech jobs in Canada, matched to my portfolio.">
+<meta name="theme-color" content="#0d0d0f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="images/icon-192.png">
+<link rel="apple-touch-icon" href="images/icon-maskable.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications","menu-bar"]}</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="mark" href="#top">kairos.</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#jobs">jobs</a>
+      <a href="#stack">stack</a>
+      <a href="#settings">settings</a>
+      <a href="https://kairos-025.github.io/kairos-portfolio/" target="_blank" rel="noopener">portfolio</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <span class="status"><span class="dot" aria-hidden="true"></span><span id="status-text">Checking the radar</span></span>
+    <h1>Job Radar<span class="alias">by Kairos</span></h1>
+    <p class="lede" id="lede">New tech jobs across Canada, matched to the skills and projects on my portfolio.</p>
+    <div class="hero-actions">
+      <a class="btn solid" href="#jobs">See the jobs</a>
+      <span id="app-action"></span>
+    </div>
+    <div class="facts" id="facts"></div>
+  </div>
+  <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
+
+  <section>
+    <div class="wrap">
+      <div class="section-head"><h2>Right now</h2><span class="eyebrow" id="now-date"></span></div>
+      <div class="now-list" id="now"></div>
+    </div>
+  </section>
+
+  <section id="jobs">
+    <div class="wrap">
+      <div class="section-head"><h2>Jobs</h2><div class="filters" id="sort" role="group" aria-label="Sort jobs"></div></div>
+      <label class="search" id="search"><input id="q" type="search" placeholder="Company, city or skill" aria-label="Search jobs" autocomplete="off"></label>
+      <div id="filters"></div>
+      <div class="count"><span id="count" role="status"></span><button class="filter" id="clear" type="button" hidden>Clear filters</button></div>
+      <div class="projects" id="list"></div>
+      <div class="more"><button class="btn" id="more" type="button" hidden>Show more</button></div>
+    </div>
+  </section>
+
+  <section id="stack">
+    <div class="wrap">
+      <div class="section-head"><h2>Stack</h2><span class="strong-key" id="strong-key" hidden><i></i>Strongest</span></div>
+      <div class="skills" id="skills"></div>
+      <div class="learn" id="learn" hidden>
+        <h3>Jobs keep asking for these</h3>
+        <p>Skills that appear most in the jobs here and aren't on the portfolio yet. The number is how many jobs want each one.</p>
+        <div class="stack" id="learn-list"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<main id="resume-view" hidden><div class="wrap" id="resume-page"></div></main>
+
+<section class="contact" id="settings">
+  <div class="wrap">
+    <span class="eyebrow" style="color:inherit;opacity:.6">Settings</span>
+    <h2 style="margin-top:14px">Make it yours.</h2>
+    <p id="sync-note"></p>
+    <div class="contact-rows" id="rows"></div>
+  </div>
+</section>
+<footer><div class="wrap"><span>Ekemini John · <span id="place">Windsor, ON</span></span><span id="checked"></span></div></footer>
+<dialog id="install" aria-labelledby="install-title">
+  <h2 id="install-title">Install on your phone</h2>
+  <ol id="install-steps"></ol>
+  <p id="install-note"></p>
+  <div class="actions" id="install-actions"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
