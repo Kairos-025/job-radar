@@ -50,7 +50,7 @@ function plan(job, folio, extra, bank, ui, used, turn) {
     const own = p.bullets.map(t => ({ g: t, t: clean(t) }));
     const stack = known ? known.stack[angle] || known.stack["*"] : p.stack.slice(0, 5);
     const overlap = p.stack.filter(s => wanted.some(w => w.toLowerCase() === s.toLowerCase())).length;
-    return { full: p.title, title: known ? known.names[0] : p.title.split(":")[0], date: years(p.date), stack, pool: known ? known.bullets : own, must: known?.must, fit: (known ? known.fit[angle] : 4) + overlap + noise(p.title) };
+    return { full: p.title, title: known ? known.names[0] : p.title.split(":")[0], date: years(p.date), stack, pool: known ? known.bullets : own, notes: known && [...known.notes, ...p.bullets.map(clean)], must: known?.must, fit: (known ? known.fit[angle] : 4) + overlap + noise(p.title) };
   }).sort((a, b) => b.fit - a.fit);
   const projects = every.slice(0, 4);
   projects.forEach(p => { p.bullets = choose(p.pool, 3, 3, p.must).map(x => x.t); });
@@ -69,7 +69,7 @@ function plan(job, folio, extra, bank, ui, used, turn) {
   const all = (uni.bullets || []).map(t => clean(t).replace(/^\*\*[^*]+:\*\*\s*/, "")).filter(t => !/^relevant coursework$/i.test(t)).flatMap(t => t.split(t.includes(" · ") ? " · " : /,\s(?=[A-Z])/)).map(t => t.replace(/ Fundamentals$/, "").replace(/: Digital.*$/, "").trim());
   const order = bank.courses[angle], rank = c => { const i = order.findIndex(k => c.includes(k)); return i < 0 ? 99 : i; };
   const topics = new Set(), courses = [];
-  for (const c of [...new Set(all)].filter(c => !/^(key concepts|introduction to (the internet|algorithms))/i.test(c)).sort((a, b) => rank(a) + noise(a) * 2.2 - rank(b) - noise(b) * 2.2)) {
+  for (const c of [...new Set(all)].filter(c => !/^(key concepts|introduction to (the internet|algorithms)|cyber-ethics|computer concepts)/i.test(c)).sort((a, b) => rank(a) + noise(a) * 2.2 - rank(b) - noise(b) * 2.2)) {
     const k = order[rank(c)] || c;
     if (!topics.has(k) && [...courses, c].join(", ").length <= 168) { topics.add(k); courses.push(c); }
   }
@@ -89,7 +89,7 @@ function plan(job, folio, extra, bank, ui, used, turn) {
 
   /* summary */
   const words = a => a.length > 1 ? a.slice(0, -1).map(s => `**${s}**`).join(", ") + ` and **${a.at(-1)}**` : `**${a[0]}**`;
-  const top = [...new Set(projects.flatMap(p => p.stack))].filter(s => !/^git(hub)?$/i.test(s)).sort((a, b) => weight(a) - weight(b)).slice(0, 3);
+  const top = [...new Set(projects.flatMap(p => p.stack))].filter(s => !/^git(hub)?$|gpu|squad/i.test(s)).sort((a, b) => weight(a) - weight(b)).slice(0, 3);
   const hard = wanted.filter(s => !/^(algorithms|data structures|networking|unix)$/i.test(s)).slice(0, 4);
   const fill = t => t.replace("{role}", role).replace("{company}", company).replace("{skills}", words(top)).replace("{wanted}", hard.length ? words(hard) : "").replace("{courses}", courses.slice(0, 2).join(" and "));
   const opener = choose(bank.openers.filter(x => x.for.includes(angle)), 1);
@@ -101,9 +101,10 @@ function plan(job, folio, extra, bank, ui, used, turn) {
   const raw = p => folio.projects.find(x => x.title === p.full) || { bullets: [], stack: [] };
   const brief = {
     role, about: [...bank.strengths.filter(x => !x.needs), ...bank.people].map(x => x.t), skills: mine.filter(s => s !== "Excel").concat("Microsoft Excel", bank.certifications),
-    projects: every.map(p => ({ name: p.title, must: p.must && "85.4", facts: facts(raw(p).bullets, p.pool), tools: [...raw(p).stack, ...p.stack], date: p.date, stack: p.stack })),
-    work: work.map(w => ({ name: w.title, facts: facts(folio.experience.find(e => w.match && e.title.includes(w.match))?.bullets || [], w.pool) })),
-    spare: where => where === "summary" ? [...opener, ...strength, ...people, ...bank.people, ...bank.strengths.filter(x => !x.needs)].map(x => fill(x.t))
+    projects: every.map(p => ({ name: p.title, must: p.must && "85.4", notes: p.notes, facts: facts(raw(p).bullets, [...(p.notes || []).map(t => ({ t })), ...p.pool]), tools: [...raw(p).stack, ...p.stack], date: p.date, stack: p.stack })),
+    work: work.map(w => ({ name: w.title, notes: w.notes, facts: facts(folio.experience.find(e => w.match && e.title.includes(w.match))?.bullets || [], [...(w.notes || []).map(t => ({ t })), ...w.pool]) })),
+    spare: (where, i) => where === "summary" ? (i ? [...strength, ...bank.strengths.filter(x => !x.needs && x.for.includes(angle)), ...people, ...bank.people, ...bank.strengths.filter(x => !x.needs)]
+      : [...opener, ...bank.openers.filter(x => x.for.includes(angle)), { t: "Computer Science student applying for the **{role}** position, with projects in {skills}" }].filter(x => /computer science|software engineering/i.test(x.t))).map(x => fill(x.t)).sort((a, b) => (bare(a).length > 112) - (bare(b).length > 112))
       : (every.find(p => p.title === where) || work.find(w => w.title === where)).pool.slice().sort((a, b) => score(b) - score(a)).map(x => x.t)
   };
   return {

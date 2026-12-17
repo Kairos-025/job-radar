@@ -51,7 +51,7 @@ const FILLER = /\b(hands-on|passionate|leverag\w+|synerg\w+|spearhead\w*|utiliz\
 /* praise words a fact doesn't back up. Any left at the end are simply taken out. */
 const PAD = /\b(accurately|rigorous(?:ly)?|critical|complex|sound|true|cleanly|directly|unexpected|actionable|keen|eye for|subtle|key|custom|highly|successfully|effectively|efficiently|comprehensive|advanced|innovative|exceptional|deep|powerful|vital|crucial|significant(?:ly)?|meticulous(?:ly)?|expertly|strategic(?:ally)?|impactful|sophisticated|regular)\b/gi;
 const padding = (t, low) => (bare(t).match(PAD) || []).filter(w => !low.includes(w.toLowerCase()));
-const unpad = (t, low) => { let s = t; for (const w of padding(t, low)) if (!/^eye for$/i.test(w)) s = s.replace(new RegExp(`\\b${w} `, "i"), "").replace(new RegExp(` ${w}$`, "i"), ""); s = s.replace(/\b(an?) (\**)(\w)/gi, (m, a, b, c) => /^an?$/i.test(a) && s !== t ? `${a[0]}${/[aeio]/i.test(c) ? "n" : ""} ${b}${c}` : m).replace(/\*\*\s*\*\*/g, "").replace(/\s+/g, " ").trim(); return s[0].toUpperCase() === s[0] || s.startsWith("**") ? s : s[0].toUpperCase() + s.slice(1); };
+const unpad = (t, low) => { let s = t; for (const w of padding(t, low)) if (!/^eye for$/i.test(w)) s = s.replace(new RegExp(`\\b${w} `, "i"), "").replace(new RegExp(` ${w}$`, "i"), ""); s = s.replace(/\b(an?) (\**)(\w)/gi, (m, a, b, c) => /^an?$/i.test(a) && s !== t ? `${a[0]}${/[aeio]/i.test(c) ? "n" : ""} ${b}${c}` : m).replace(/\s+/g, " ").trim(); return s[0].toUpperCase() === s[0] || s.startsWith("**") ? s : s[0].toUpperCase() + s.slice(1); };
 /* words in a line that its facts never use, by stem, so "models" matches "modelling" */
 const stems = t => (bare(t).toLowerCase().match(/[a-z][a-z+#-]{2,}/g) || []).filter(w => !STOP.has(w));
 const unknown = (t, known) => { const have = new Set(stems(known).flatMap(w => [w, ...w.split("-")]).map(w => w.slice(0, 5))); return stems(t).filter(w => !w.split("-").some(x => have.has(x.slice(0, 5)))); };
@@ -59,7 +59,10 @@ const STOP = new Set("a an the and or to of in on for with from by at as it its 
 const pairs = t => { const w = bare(t).toLowerCase().match(/[a-z0-9.+#%-]+/g)?.filter(x => !STOP.has(x)) || []; return new Set(w.slice(1).map((x, i) => w[i] + " " + x)); };
 export const alike = (a, b) => { const x = pairs(a), y = pairs(b); let n = 0; x.forEach(p => { if (y.has(p)) n++; }); return n / Math.max(1, Math.min(x.size, y.size)); };
 const first = t => bare(t).trim().toLowerCase().split(/[\s,]/)[0];
-const tidy = t => { t = String(t).replace(/\s*[—]\s*/g, ", ").replace(/\s*;\s*/g, ", ").replace(/^[\s•*-]+(?=[A-Za-z])/, m => m.includes("**") ? "**" : "").replace(/\s+/g, " ").trim().replace(/\.$/, ""); return (t.match(/\*\*/g) || []).length % 2 ? bare(t) : t; };
+/* at most two bold terms a line, and never a bare number such as **5** */
+const bolds = t => { let n = 0; return t.replace(/\*\*\s*\*\*/g, m => m.length > 4 ? " " : "").replace(/\*\*([^*]+)\*\*/g, (m, x) => /^(\d[\d,+]*|two|three|four|five)$/i.test(x.trim()) || ++n > 2 ? x : m); };
+const tidy = t => bolds(tidied(t));
+const tidied = t => { t = String(t).replace(/\s*[—]\s*/g, ", ").replace(/\s*;\s*/g, ", ").replace(/^[\s•*-]+(?=[A-Za-z])/, m => m.includes("**") ? "**" : "").replace(/\s+/g, " ").trim().replace(/\.$/, ""); return (t.match(/\*\*/g) || []).length % 2 ? bare(t) : t; };
 
 /* Every problem with one line, in words the AI can act on.
    Anything untrue is "hard" and never reaches the page. Style problems get one rewrite, then the line may stay. */
@@ -97,14 +100,14 @@ export async function write(key, brief, step = () => {}) {
   const started = Date.now(), late = () => Date.now() - started > 150000;   // past this, the code checks alone decide
   const { job, projects, work, about, skills, past } = brief, want = Math.min(4, projects.length), must = projects.find(p => p.must);
   const ctx = { vocab: [...new Set([...TECH, ...brief.vocab])], past };
-  const everything = [...about, ...projects.flatMap(p => [p.name, ...p.facts]), ...work.flatMap(w => [w.name, ...w.facts]), ...skills, job.title, job.company, "student co-op"];
-  const listing = a => a.map(p => `## ${p.name}\n${p.facts.map(f => "- " + bare(f)).join("\n")}`).join("\n\n");
+  const everything = ["fourth-year Computer Science co-op student, software engineering specialization, applied IT minor", ...about, ...projects.flatMap(p => [p.name, ...p.facts]), ...work.flatMap(w => [w.name, ...w.facts]), ...skills, job.title, job.company, "student co-op"];
+  const listing = a => a.map(p => `## ${p.name}\n${(p.notes || p.facts).map(f => "- " + bare(f)).join("\n")}`).join("\n\n");
   const rules = `RULES
 - Use only the facts given. Never add or change a number, tool, result, employer, title or duty. If a fact doesn't say it, leave it out.
 - Say exactly what the fact says. If it says "sensors", don't write "distance sensors". If it says "director", don't write "leadership". Don't add praise words such as accurately, rigorous, critical, complex, sound or key.
 - Each line is 60 to 108 characters, starts with a capital letter and has no full stop, em dash or semicolon.
 - Every bullet starts with a different strong past-tense verb. No verb opens two bullets anywhere on the page.
-- Mark one or two key terms per line in **double asterisks**.
+- Mark one or two key terms per line in **double asterisks**. Don't bold bare numbers, and keep the space between words.
 - Canadian spelling. Natural, specific, human. Never use: hands-on, passionate, leveraged, spearheaded, utilized, robust, seamless, dynamic, cutting-edge.
 - Never mention these, because he doesn't have them: ${brief.missing.join(", ") || "none listed"}.`;
   const prompt = `You write one-page resumes for Ekemini John, a Computer Science co-op student at the University of Windsor. Write this one from scratch for this job only, as an expert resume writer would.
@@ -121,8 +124,13 @@ THIS VERSION'S CHARACTER
 - A quiet thread through the page: ${pick(THREADS)}.
 
 ABOUT HIM
-${about.map(f => "- " + bare(f)).join("\n")}
+- fourth-year Computer Science co-op student, software engineering specialization, applied IT minor
+- led a team of four and mentored high school students
+- used to Git branches, code reviews and pull requests
+- his other strengths are in the project and work notes
 Skills: ${skills.join(", ")}
+
+The facts below are rough notes, not finished lines. Turn them into your own sentences. Never copy a note's wording.
 
 PROJECT FACTS
 ${listing(projects)}
@@ -131,7 +139,7 @@ WORK FACTS
 ${listing(work)}
 
 WRITE
-- summary: 3 lines. Line 1 says he is a Computer Science student applying for ${brief.role}, plus what he has really done that suits it. Lines 2 and 3 each state one real result or experience from the facts, with its number when it has one. No slogans about character, such as "a keen eye". No "I".
+- summary: 3 lines. Line 1 says he is a Computer Science student applying for ${brief.role}, plus what he has really done that suits it. Lines 2 and 3 each state one real result or experience from the facts, and don't repeat what the bullets below already say. No slogans about character, such as "a keen eye". No "I".
 - projects: the ${want} projects that suit this job best, best first, 3 bullets each, each bullet about a different fact. Copy each project name exactly.${must ? ` "${must.name}" must be one of them, and one of its bullets must include ${must.must}.` : ""}
 - work: every work entry, 3 bullets each, names copied exactly.
 
@@ -140,6 +148,7 @@ ${rules}
 ALREADY USED on his earlier resumes. Don't reuse their wording, sentence shapes or openings:
 ${past.slice(-70).map(t => "- " + bare(t)).join("\n") || "- nothing yet"}`;
 
+  const copied = (t, where) => (where === "summary" ? about : [...projects, ...work].find(p => p.name === where)?.facts || []).some(f => alike(f, t) > .72);
   step("Writing every line for this job");
   let d = await ask(key, prompt, SCHEMA(want));
   const flat = x => [...x.summary.map((t, i) => ({ at: x.summary, i, where: "summary", facts: everything })),
@@ -163,6 +172,8 @@ ${past.slice(-70).map(t => "- " + bare(t)).join("\n") || "- nothing yet"}`;
     rows.forEach((r, n) => {
       const t = r.at[r.i], { hard, soft: why } = problems(t, r.facts, { ...ctx, summary: r.where === "summary" && r.i + 1 }), v = first(t);
       if (r.where !== "summary") { if (verbs.has(v)) why.push(`"${v}" already opens another bullet`); verbs.add(v); }
+      if (copied(t, r.where)) why.push("copied from the notes, so say the same fact in your own words and sentence shape");
+      if (r.where === "summary" && rows.some(q => q.where !== "summary" && numbers(t).some(x => !["85.4", "17.5"].includes(x) && numbers(q.at[q.i]).includes(x)))) why.push("repeats a number that a bullet below already uses, so use a different fact");
       if (rows.slice(0, n).some(q => alike(q.at[q.i], t) > .6)) why.push("says the same thing as another line");
       if (hard.length || why.length) bad.push({ n, hard: hard.length > 0, why: [...hard, ...why].join(", ") });
     });
@@ -200,7 +211,7 @@ ${past.slice(-70).map(t => "- " + bare(t)).join("\n") || "- nothing yet"}`;
     if (swaps.has(b.n) && !b.must) return;
     const r = rows[b.n], opens = rows.filter((q, n) => n !== b.n && q.where !== "summary").map(q => first(q.at[q.i]));
     const near = new Set(r.at.filter((t, i) => i !== r.i).flatMap(numbers));   // avoid giving the same result twice in one project
-    const spare = brief.spare(r.where).filter(t => !taken.includes(t) && (!b.must || t.includes(must.must))).sort((x, y) => numbers(x).filter(n => near.has(n)).length - numbers(y).filter(n => near.has(n)).length);
+    const spare = brief.spare(r.where, r.i).filter(t => !taken.includes(t) && (!b.must || t.includes(must.must))).sort((x, y) => numbers(x).filter(n => near.has(n)).length - numbers(y).filter(n => near.has(n)).length);
     const t = spare.find(t => !opens.includes(first(t)) && !past.some(p => alike(p, t) > .5)) || spare.find(t => !opens.includes(first(t))) || spare[0];
     if (t) { r.at[r.i] = t; taken.push(t); swaps.add(b.n); }
   };

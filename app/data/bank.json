@@ -465,7 +465,20 @@
      "t": "Pushed question answering to **85.4 F1** with a QLoRA adapter trained on 4,000 examples"
     }
    ],
-   "must": "result"
+   "must": "result",
+   "notes": [
+    "capstone, two people, public repository, phases merged by pull request after review",
+    "question: which works best for answering questions, prompting, RAG or fine-tuning? same 1,000 SQuAD 2.0 questions for all three",
+    "F1 scores: untouched model 17.5, best prompt 62.7, best RAG 59.7, fine-tuned 85.4 (22.7 above the best prompt)",
+    "exact match: 1.9% before, 82.8% after",
+    "model: Phi-3-mini, 3.8B parameters. method: QLoRA, 4-bit. trained 0.65% of the weights",
+    "training: 4,000 examples, about an hour, one T4 GPU",
+    "500 examples already gave 79.9 F1",
+    "retrieval: 1,204 passages, sentence embeddings, FAISS index. top-1 hit rate 60%, then 82% with a cross-encoder reranker",
+    "why RAG scored low: the model's phrasing of answers, not the search",
+    "unanswerable questions: base model spotted 3.6%, fine-tuned model 89.9%",
+    "prompts tried: five-shot, structured, chain-of-thought"
+   ]
   },
   "AI-Powered Fraud Detection": {
    "names": [
@@ -605,6 +618,16 @@
      ],
      "t": "Split the code into **five modular classes** and kept API keys out of the source"
     }
+   ],
+   "notes": [
+    "hackathon project",
+    "finds odd transactions from amount and time. Isolation Forest, 100 trees, 10% contamination, flag rate can be adjusted",
+    "unsupervised, so no labelled fraud needed",
+    "data cleaning in Pandas: missing values, wrong types, 50+ records",
+    "Gemini API writes the reason for each alert in plain language, for business users",
+    "Streamlit app, three interactive Plotly views (scatter, distribution)",
+    "flagged cases saved in Firebase with timestamp and review status",
+    "five modular classes. API keys kept out of the code, in environment variables"
    ]
   },
   "Frutica": {
@@ -724,6 +747,16 @@
      ],
      "t": "Connected fruit search to a public nutrition **API**"
     }
+   ],
+   "notes": [
+    "fruit shop website, full stack, his own project",
+    "Node.js + Express REST API, 8 routes: products, orders, messages",
+    "SQLite, four tables",
+    "server works out order prices again, so a price edited in the browser is ignored",
+    "API down? product pages use local JSON. search and map have fallbacks too",
+    "hero videos 88% smaller, WebM and MP4 for different browsers",
+    "20 product pages, interactive Leaflet map, mobile menu, responsive",
+    "fruit search gets nutrition data from a public API"
    ]
   },
   "B-Spline 3D Animation Engine": {
@@ -799,6 +832,14 @@
      ],
      "t": "Optimized rendering and camera transitions for smooth, stable motion"
     }
+   ],
+   "notes": [
+    "written in C with OpenGL and GLUT",
+    "a snake moves along B-Spline curves, real time, sinusoidal motion",
+    "curves: 40 control points, 50 samples per segment",
+    "body: 16-sided mesh built along the curve and redrawn as it moves",
+    "camera follows and keeps the head centred",
+    "rendering and camera transitions made smooth and stable"
    ]
   },
   "Virtual Reality Museum": {
@@ -899,6 +940,14 @@
      ],
      "t": "Implemented 360° navigation and collision detection through a 3D space"
     }
+   ],
+   "notes": [
+    "four-person Scrum team, he led it: sprint planning, code reviews. done two weeks early",
+    "3D museum in Java and Java3D that people walk through",
+    "15+ interactive exhibits, 5 lighting zones",
+    "steady 60 FPS after tuning the rendering pipeline",
+    "20+ assets modelled and textured in Blender, with sound and animation",
+    "360° navigation, collision detection"
    ]
   }
  },
@@ -983,6 +1032,13 @@
      ],
      "t": "Partnered with 3 mentors to run a 4-hour workshop for **15+ participants**"
     }
+   ],
+   "notes": [
+    "5 high school students, LEGO SPIKE Prime robots, building and programming",
+    "taught programming and sensor basics",
+    "autonomous navigation challenge, 90% of the group finished it",
+    "explained code in steps that fit each student's level",
+    "4-hour workshop with 3 other mentors, 15+ participants, fixed hardware and app connection problems there"
    ]
   },
   {
@@ -1049,6 +1105,11 @@
      ],
      "t": "Noticed that revenue and cost were identical and raised it with the director"
     }
+   ],
+   "notes": [
+    "director explained what was needed, he built it in Excel: sales data, monthly tracker, KPI dashboard",
+    "formulas and conditional formatting that warn about stock and highlight margins",
+    "found revenue equal to cost in the data, so profit figures couldn't be trusted, and told the director"
    ]
   }
  ],
