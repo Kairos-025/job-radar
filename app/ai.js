@@ -10,7 +10,7 @@ const fail = (kind, message) => Object.assign(new Error(message || kind), { kind
 
 async function call(key, path, body) {
   let r;
-  try { r = await fetch(API + path, { method: body ? "POST" : "GET", headers: { "x-goog-api-key": key, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(90000) }); }
+  try { r = await fetch(API + path, { method: body ? "POST" : "GET", headers: { "x-goog-api-key": key, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(60000) }); }
   catch (e) { throw fail(e.name === "TimeoutError" ? "slow" : "offline"); }
   const d = await r.json().catch(() => ({}));
   if (r.ok) return d;
@@ -48,6 +48,13 @@ const TECH = ["AWS", "Azure", "GCP", "Google Cloud", "Docker", "Kubernetes", "Te
 const names = (t, term) => new RegExp(`(?<![A-Za-z0-9])${term.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}(?![A-Za-z0-9+#])`).test(bare(t));
 const CLAIMS = /\b(deployed|production|clients?|customers?|awards?|award-winning|published|patent|years? of|expert|senior|professional|certified|fluent|bilingual|revenue growth|saved|enterprise|startup|employer|permanent resident|citizen|clearance|driver'?s)\b/gi;
 const FILLER = /\b(hands-on|passionate|leverag\w+|synerg\w+|spearhead\w*|utiliz\w+|cutting-edge|robust|seamless\w*|dynamic|results-driven|proven track|ready from day one|delv\w+|harness\w*|showcas\w+)\b/i;
+/* praise words a fact doesn't back up. Any left at the end are simply taken out. */
+const PAD = /\b(accurately|rigorous(?:ly)?|critical|complex|sound|true|cleanly|directly|unexpected|actionable|keen|eye for|subtle|key|custom|highly|successfully|effectively|efficiently|comprehensive|advanced|innovative|exceptional|deep|powerful|vital|crucial|significant(?:ly)?|meticulous(?:ly)?|expertly|strategic(?:ally)?|impactful|sophisticated|regular)\b/gi;
+const padding = (t, low) => (bare(t).match(PAD) || []).filter(w => !low.includes(w.toLowerCase()));
+const unpad = (t, low) => { let s = t; for (const w of padding(t, low)) if (!/^eye for$/i.test(w)) s = s.replace(new RegExp(`\\b${w} `, "i"), "").replace(new RegExp(` ${w}$`, "i"), ""); s = s.replace(/\b(an?) (\**)(\w)/gi, (m, a, b, c) => /^an?$/i.test(a) && s !== t ? `${a[0]}${/[aeio]/i.test(c) ? "n" : ""} ${b}${c}` : m).replace(/\*\*\s*\*\*/g, "").replace(/\s+/g, " ").trim(); return s[0].toUpperCase() === s[0] || s.startsWith("**") ? s : s[0].toUpperCase() + s.slice(1); };
+/* words in a line that its facts never use, by stem, so "models" matches "modelling" */
+const stems = t => (bare(t).toLowerCase().match(/[a-z][a-z+#-]{2,}/g) || []).filter(w => !STOP.has(w));
+const unknown = (t, known) => { const have = new Set(stems(known).flatMap(w => [w, ...w.split("-")]).map(w => w.slice(0, 5))); return stems(t).filter(w => !w.split("-").some(x => have.has(x.slice(0, 5)))); };
 const STOP = new Set("a an the and or to of in on for with from by at as it its that into using through while so".split(" "));
 const pairs = t => { const w = bare(t).toLowerCase().match(/[a-z0-9.+#%-]+/g)?.filter(x => !STOP.has(x)) || []; return new Set(w.slice(1).map((x, i) => w[i] + " " + x)); };
 export const alike = (a, b) => { const x = pairs(a), y = pairs(b); let n = 0; x.forEach(p => { if (y.has(p)) n++; }); return n / Math.max(1, Math.min(x.size, y.size)); };
@@ -62,6 +69,12 @@ function problems(line, facts, ctx) {
   const odd = numbers(line).filter(n => !nums.has(n)); if (odd.length) out.push("a number that isn't in the facts: " + odd.join(", "));
   const tech = ctx.vocab.filter(w => names(t, w) && !low.includes(w.toLowerCase())); if (tech.length) out.push("a tool that isn't in the facts: " + tech.join(", "));
   const claim = (t.match(CLAIMS) || []).filter(w => !low.includes(w.toLowerCase())); if (claim.length) out.push("a claim that isn't in the facts: " + claim.join(", "));
+  const pad = padding(line, low); if (pad.length) soft.push("praise the facts don't back up: " + pad.join(", "));
+  const all = stems(t), loose = 1 - unknown(t, known).length / Math.max(1, all.length);
+  if (ctx.summary) {
+    if (ctx.summary === 1 && !/computer science|software engineering/i.test(t)) out.push("line 1 must say he is a Computer Science student");
+    if (ctx.summary > 1 && loose < .6) out.push("vague, so state one real result or experience from the facts");
+  } else if (loose < .3) soft.push("not clearly tied to a fact");
   if (FILLER.test(t)) soft.push("an overused word: " + t.match(FILLER)[0]);
   if (t.length > 114) (t.length > 130 ? out : soft).push(`too long (${t.length} characters, the limit is 108)`);
   if (t.length < 40) out.push("too short");
@@ -80,13 +93,15 @@ const SCHEMA = n => ({ type: "object", properties: { summary: three, projects: {
 const REVIEW = { type: "object", properties: { wrong: { type: "array", items: { type: "object", properties: { line: { type: "integer" }, why: line }, required: ["line", "why"] } } }, required: ["wrong"] };
 
 /* brief: { job, role, projects: [{ name, must, facts }], work: [{ name, facts }], about: [facts], skills, missing, posting, past, vocab, spare(name) } */
-export async function write(key, brief) {
+export async function write(key, brief, step = () => {}) {
+  const started = Date.now(), late = () => Date.now() - started > 150000;   // past this, the code checks alone decide
   const { job, projects, work, about, skills, past } = brief, want = Math.min(4, projects.length), must = projects.find(p => p.must);
   const ctx = { vocab: [...new Set([...TECH, ...brief.vocab])], past };
   const everything = [...about, ...projects.flatMap(p => [p.name, ...p.facts]), ...work.flatMap(w => [w.name, ...w.facts]), ...skills, job.title, job.company, "student co-op"];
   const listing = a => a.map(p => `## ${p.name}\n${p.facts.map(f => "- " + bare(f)).join("\n")}`).join("\n\n");
   const rules = `RULES
 - Use only the facts given. Never add or change a number, tool, result, employer, title or duty. If a fact doesn't say it, leave it out.
+- Say exactly what the fact says. If it says "sensors", don't write "distance sensors". If it says "director", don't write "leadership". Don't add praise words such as accurately, rigorous, critical, complex, sound or key.
 - Each line is 60 to 108 characters, starts with a capital letter and has no full stop, em dash or semicolon.
 - Every bullet starts with a different strong past-tense verb. No verb opens two bullets anywhere on the page.
 - Mark one or two key terms per line in **double asterisks**.
@@ -116,7 +131,7 @@ WORK FACTS
 ${listing(work)}
 
 WRITE
-- summary: 3 lines. Line 1 says he is applying for ${brief.role}. Lines 2 and 3 give his strongest true reasons for this job. No "I".
+- summary: 3 lines. Line 1 says he is a Computer Science student applying for ${brief.role}, plus what he has really done that suits it. Lines 2 and 3 each state one real result or experience from the facts, with its number when it has one. No slogans about character, such as "a keen eye". No "I".
 - projects: the ${want} projects that suit this job best, best first, 3 bullets each, each bullet about a different fact. Copy each project name exactly.${must ? ` "${must.name}" must be one of them, and one of its bullets must include ${must.must}.` : ""}
 - work: every work entry, 3 bullets each, names copied exactly.
 
@@ -125,6 +140,7 @@ ${rules}
 ALREADY USED on his earlier resumes. Don't reuse their wording, sentence shapes or openings:
 ${past.slice(-70).map(t => "- " + bare(t)).join("\n") || "- nothing yet"}`;
 
+  step("Writing every line for this job");
   let d = await ask(key, prompt, SCHEMA(want));
   const flat = x => [...x.summary.map((t, i) => ({ at: x.summary, i, where: "summary", facts: everything })),
     ...x.projects.flatMap(p => p.bullets.map((t, i) => ({ at: p.bullets, i, where: p.name, facts: source(projects, p.name) }))),
@@ -145,7 +161,7 @@ ${past.slice(-70).map(t => "- " + bare(t)).join("\n") || "- nothing yet"}`;
   const check = x => {
     const verbs = new Set(), bad = [], rows = flat(x);
     rows.forEach((r, n) => {
-      const t = r.at[r.i], { hard, soft: why } = problems(t, r.facts, ctx), v = first(t);
+      const t = r.at[r.i], { hard, soft: why } = problems(t, r.facts, { ...ctx, summary: r.where === "summary" && r.i + 1 }), v = first(t);
       if (r.where !== "summary") { if (verbs.has(v)) why.push(`"${v}" already opens another bullet`); verbs.add(v); }
       if (rows.slice(0, n).some(q => alike(q.at[q.i], t) > .6)) why.push("says the same thing as another line");
       if (hard.length || why.length) bad.push({ n, hard: hard.length > 0, why: [...hard, ...why].join(", ") });
@@ -157,15 +173,17 @@ ${past.slice(-70).map(t => "- " + bare(t)).join("\n") || "- nothing yet"}`;
   d = shape(d);
   let bad = check(d), reviewed = false;
   const numbered = x => flat(x).map((r, n) => `${n}. [${r.where}] ${r.at[r.i]}`).join("\n");
-  try {   // a second, separate read for anything the facts don't support
-    const r = await ask(key, `Check resume lines against the facts. List only lines that state something the facts don't support: a wrong or misplaced number, a result credited to the wrong method, an added duty, tool or claim, or work presented as finished when it isn't. Rewording is fine. Ambition and the job title are fine. Return an empty list if all are supported.\n\nFACTS ABOUT HIM\n${about.map(bare).join("\n")}\nSkills: ${skills.join(", ")}\n\n${listing(projects)}\n\n${listing(work)}\n\nLINES\n${numbered(d)}`, REVIEW, 1);
+  step("Checking each line against your real facts");
+  if (!late()) try {   // a second, separate read for anything the facts don't support
+    const r = await ask(key, `Check resume lines against the facts. List only lines that state something the facts don't support: a wrong or misplaced number, a result credited to the wrong method, an added duty, tool or claim, or work presented as finished when it isn't. Also list added detail (facts say "sensors", the line says "distance sensors"), praise the facts don't show ("accurately"), and lines that are vague or don't make sense. After some lines, "new words" lists words the facts never use, so look at those closely. Plain rewording is fine. Ambition and the job title are fine. Return an empty list if all are supported.\n\nFACTS ABOUT HIM\n${about.map(bare).join("\n")}\nSkills: ${skills.join(", ")}\n\n${listing(projects)}\n\n${listing(work)}\n\nLINES\n${flat(d).map((r, n) => { const w = unknown(r.at[r.i], r.facts.join(" ")); return `${n}. [${r.where}] ${bare(r.at[r.i])}${w.length ? ` (new words: ${w.join(", ")})` : ""}`; }).join("\n")}`, REVIEW, 1);
     const size = flat(d).length;
     for (const w of r.wrong || []) if (Number.isInteger(w.line) && w.line >= 0 && w.line < size && !bad.some(b => b.n === w.line && b.review)) bad.push({ n: w.line, hard: true, why: "not supported by the facts: " + w.why, review: true });
     reviewed = true;
   } catch (e) { if (e.kind === "key") throw e; }
 
   let pending = bad;
-  for (let round = 0; round < 2 && pending.some(b => !round || b.hard); round++) {   // the second try is only for lines that aren't true yet
+  for (let round = 0; round < 2 && !late() && pending.some(b => !round || b.hard); round++) {   // the second try is only for lines that aren't true yet
+    step(round ? "One last fix" : "Rewriting the lines that need work");
     const todo = round ? pending.filter(b => b.hard) : pending;
     try {
       const fixed = await ask(key, `Rewrite only the numbered resume lines listed under FIX, so each problem is gone. Keep each one about its own project or job.\n\n${rules}\n\nFACTS ABOUT HIM\n${about.map(bare).join("\n")}\n\n${listing(projects)}\n\n${listing(work)}\n\nTHE WHOLE PAGE\n${numbered(d)}\n\nFIX\n${todo.map(b => `${b.n}: ${b.why}`).join("\n")}`,
@@ -188,5 +206,6 @@ ${past.slice(-70).map(t => "- " + bare(t)).join("\n") || "- nothing yet"}`;
   };
   pending.filter(b => b.hard && !b.must).forEach(swap);
   check(d).filter(b => b.must).forEach(swap);   // last, so no other swap can remove the main result
+  for (const r of rows) { const t = r.at[r.i], s = unpad(t, r.facts.join(" ").toLowerCase()); if (bare(s).length >= 40) r.at[r.i] = s; }
   return { ...d, reviewed, swapped: swaps.size };
 }

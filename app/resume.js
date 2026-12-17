@@ -41,7 +41,7 @@ function plan(job, folio, extra, bank, ui, used, turn) {
     return out;
   };
 
-  const role = bare(job.title).replace(/\s*[(,–-]*\s*(winter|summer|fall|spring|january|may|september)?\s*20\d\d\b.*$/i, "").replace(/\s+[-–]\s+/g, ", ").replace(/[(\s,–-]+$/, "");
+  const role = bare(job.title).replace(/\s*[(,–-]*\s*(winter|summer|fall|spring|january|may|september)?\s*20\d\d\b.*$/i, "").replace(/,[^,]*\s[-–]\s.*$/, m => m.split(/\s[-–]\s/)[0]).replace(/\s+[-–]\s+/g, ", ").replace(/[(\s,–-]+$/, "");
   const company = bare(job.company).replace(/,?\s*(inc|ltd|llc|corp|co)\b\.?/gi, "").replace(/\s+(technologies )?canada$/i, "").replace(/[\s,.]+$/, "");
 
   /* projects: the best fit leads, and the portfolio decides which ones may appear */
@@ -198,9 +198,9 @@ function keep(saved, id, r) {
   saved.set("book", [...book.filter(x => x.id !== id), b].slice(-60));
   saved.set("lines", [...saved.get("lines", []), ...textOf(r)].slice(-KEEP));
 }
-async function writeFresh(job, folio, extra, ui, posting) {
+async function writeFresh(job, folio, extra, ui, posting, step) {
   const { saved } = ui, past = saved.get("lines", []), base = plan(job, folio, extra, bank, ui, {}, "ai" + Date.now()), b = base.brief;
-  const d = await write(saved.get("ai", ""), { ...b, job, missing: job.no, posting, past, vocab: ui.vocab });
+  const d = await write(saved.get("ai", ""), { ...b, job, missing: job.no, posting, past, vocab: ui.vocab }, step);
   const r = { ...base, ai: true, brief: undefined, summaryKeys: undefined, summary: d.summary,
     projects: d.projects.map(p => { const f = b.projects.find(x => x.name === p.name); return { title: p.name, date: f.date, stack: f.stack, bullets: p.bullets }; }),
     work: base.work.map(w => ({ ...w, bullets: d.work.find(x => x.name === w.title).bullets })),
@@ -219,10 +219,10 @@ export async function showResume(job, folio, extra, ui, again = false, trouble =
   const top = [back, el("h1", "pp-title no-print", "Resume for " + job.company), el("p", "pp-summary no-print", job.title)];
   if (hasKey && !trouble && (again || !entry())) {
     const wait = el("div", "writing no-print"); wait.setAttribute("role", "status");
-    wait.append(el("b", "", "Writing this one from scratch"), el("p", "", "It writes every line for this job, then checks each one against your real facts. This can take a minute or two."));
+    const now = el("b", "", "Getting your facts ready"); wait.append(now, el("p", "", "Keep this page open. It usually takes a few minutes, and only happens once per job."));
     page.replaceChildren(...top, wait);
     let why = "";
-    try { await writeFresh(job, folio, extra, ui, posts[job.id] || ""); } catch (e) { console.warn(e); why = WHY[e.kind] || WHY.busy; }
+    try { await writeFresh(job, folio, extra, ui, posts[job.id] || "", t => { now.textContent = t; }); } catch (e) { console.warn(e); why = WHY[e.kind] || WHY.busy; }
     if (here()) showResume(job, folio, extra, ui, false, why);
     return;
   }

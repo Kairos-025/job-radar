@@ -148,9 +148,14 @@ def run(now=None):
     raw = [j for kind, names in boards.items() for name in names for j in collect(f"{kind}/{name}", sources.BOARDS[kind](name))]
     raw += collect("adzuna", sources.adzuna(now.hour))
 
+    saved_links = {j["link"]: k for k, j in jobs.items()}
     seen_links, fresh, details = {j["link"] for j in jobs.values()}, [], 0
     for item in raw + listed:
-        if not item.get("link") or not item["link"].startswith("https://") or item["link"] in seen_links:
+        if not item.get("link") or not item["link"].startswith("https://"):
+            continue
+        if item["link"] in seen_links:   # saved earlier, but the full posting shows it isn't a fit
+            if item.get("text") and item["link"] in saved_links and not rules.judge(item):
+                jobs.pop(saved_links[item["link"]], None)
             continue
         posted = rules.day(item.get("posted"))
         if posted and posted < (today - timedelta(days=FRESH_DAYS)).isoformat():

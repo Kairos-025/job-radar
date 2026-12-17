@@ -3,7 +3,7 @@ import ICONS from "./icons.js";
 const PORTFOLIO = "https://firestore.googleapis.com/v1/projects/kairos-portfolio/databases/(default)/documents/portfolio/main";
 const FIREBASE = "https://www.gstatic.com/firebasejs/13.2.0/";
 const INSIDE_CLAUDE = Boolean(window.claude) || /claude/.test(location.hostname);
-const VERSION = 10;
+const VERSION = 11;
 const PAGE = 24;
 const MAX_DAYS = 7;   // jobs posted longer ago than this are hidden, unless you applied
 

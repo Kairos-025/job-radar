@@ -365,9 +365,9 @@ a.now-item:hover { border-color: var(--fg); transform: translateY(-2px); }
 .sheet h2 { font: 400 16px/1.1 "LM Caps", "LM", serif; letter-spacing: 0; margin: 12px 0 6px; padding-bottom: 2px; border-bottom: 1px solid #000; }
 .sheet ul { list-style: none; margin: 3px 0 7px; padding: 0 0 0 47px; }
 .sheet ul.wide { padding-left: 36px; margin-top: 5px; }
-.sheet li { position: relative; margin: 0 0 3px; padding: 0; }
+.sheet li { margin: 0 0 3px; padding: 0; text-indent: -13px; }
 .sheet ul.wide li { margin-bottom: 5px; }
-.sheet li::before { content: ""; position: absolute; left: -13px; top: .5em; width: 4px; height: 4px; border-radius: 50%; background: #000; }
+.sheet li::before { content: "•"; display: inline-block; width: 13px; text-indent: 0; font-size: .8em; line-height: 1; }
 .sheet .row { display: flex; justify-content: space-between; gap: 14px; margin: 0 8px 0 14px; font-size: 14.6px; line-height: 1.22; }
 .sheet .row.it { font-style: italic; font-size: 13.3px; }
 .sheet .row.pr { font-size: 13.3px; }
@@ -384,7 +384,7 @@ a.now-item:hover { border-color: var(--fg); transform: translateY(-2px); }
 @page { size: letter; margin: 0; }
 @media print {
   html, body { background: #fff !important; height: auto; }
-  .topbar, #top, .contact, footer, #toast, .no-print, body::before { display: none !important; }
+  html > :not(head):not(body), body > :not(#resume-view), .no-print, body::before, body::after { display: none !important; }
   #resume-view .wrap, .r-grid { display: block; padding: 0; margin: 0; max-width: none; }
   .r-frame { border: 0; border-radius: 0; height: auto !important; overflow: visible; }
   .sheet { transform: none !important; }

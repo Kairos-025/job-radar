@@ -57,6 +57,22 @@ class Finder(unittest.TestCase):
         main.run(datetime(2026, 12, 17, hour, tzinfo=ZoneInfo("America/Toronto")))
         return json.loads((self.root / "app" / "data" / "jobs.json").read_text())
 
+    def test_skips_jobs_for_graduates(self):
+        post = {"title": "Data Scientist", "company": "L", "place": "Toronto, Canada", "link": "https://x.co/9"}
+        self.assertIsNone(rules.judge({**post, "text": "M.S. or Ph.D. in Economics. 1-2+ years of professional experience for PhDs. Python and SQL."}))
+        self.assertIsNone(rules.judge({**post, "text": "PhD or Master's degree in Statistics. 1 year of experience."}))
+        for ok in ("Bachelor's or Master's degree in CS. 1 year of experience. MS Office.", "Comfortable with MS Excel and MS SQL. 0-2 years of experience.", "Degree in computing. A Master's in CS is an asset. 1 year of experience."):
+            self.assertIsNotNone(rules.judge({**post, "text": ok}), ok)
+
+    def test_removes_a_saved_job_that_turns_out_wrong(self):
+        data = self.root / "app" / "data"
+        data.mkdir(parents=True)
+        old = {"id": "old", "title": "Senior Software Engineer", "company": "Lyft", "place": "Toronto", "link": "https://x.co/5", "posted": "2026-12-12", "found": "2026-12-12 10:00", "deadline": "", "skills": []}
+        (data / "jobs.json").write_text(json.dumps({"jobs": [old]}))
+        posting = {"jobs": [{"title": "Data Scientist", "absolute_url": "https://x.co/5", "location": {"name": "Toronto, ON"}, "first_published": "2026-12-12T00:00:00Z", "content": "PhD in Economics or related field. 1 year of experience."}]}
+        with mock.patch.dict(ANSWERS, {"greenhouse.io/v1/boards/lyft": posting}):
+            self.assertNotIn("old", [j["id"] for j in self.run_at(12)["jobs"]])
+
     def test_finds_sorts_and_reads_jobs(self):
         jobs = {j["title"]: j for j in self.run_at(12)["jobs"]}
         self.assertEqual(set(jobs), {"Software Developer Co-op (Summer 2027)", "QA Intern (Winter 2027)", "Software Engineer, New Grad", "Junior Support Developer", "Junior Web Developer"})

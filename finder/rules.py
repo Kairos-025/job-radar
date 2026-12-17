@@ -120,6 +120,15 @@ def start_of(title, text):
     return f"{m[1].title()} {m[2]}" if m else ""
 
 
+ADVANCED = re.compile(r"(?:\bm\.s\.|\bm\.?sc\b|\bmaster(?:'|’)?s?\b|\bph\.?\s?d\b|\bMS (?=degree|in |or ph))(?!.{0,50}(?:prefer|asset|bonus|a plus|nice to have)).{0,60}?\b(?:degree|in|or)\b", re.I | re.S)
+BACHELOR = re.compile(r"bachelor|\bb\.?\s?sc?\b|\bb\.?a\.?sc\b|undergrad|college diploma|\bb\.?eng\b", re.I)
+
+
+def needs_advanced_degree(text):
+    """True when a posting asks for a master's or PhD and never mentions a bachelor's."""
+    return bool(ADVANCED.search(text or "")) and not BACHELOR.search(text or "")
+
+
 def judge(raw, portfolio_skills=()):
     """Returns a finished job record, or None when it is not a fit."""
     title, text = plain(raw["title"]), plain(raw.get("text"))
@@ -135,7 +144,7 @@ def judge(raw, portfolio_skills=()):
     years = years_wanted(text)
     if kind != "Co-op/Internship":
         early = JUNIOR.search(title) or raw.get("early") or (years is not None and years <= 2)
-        if not early or (years or 0) > 2:
+        if not early or (years or 0) > 2 or needs_advanced_degree(text):
             return None
         kind = kind or "Entry-level"
     season = start_of(title, text)
