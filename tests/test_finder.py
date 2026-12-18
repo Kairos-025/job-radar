@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "finder"))
 import main
 import rules
 import sources
+sources.PAUSE = 0
 
 LIST = """| Company | Role | Location | Apply | Date Posted |
 |---|---|---|:-:|---|
@@ -98,6 +99,15 @@ class Finder(unittest.TestCase):
         self.assertIsNotNone(rules.judge(rows[0]))
         a, b = ("https://rbc.wd3.myworkdayjobs.com/A/job/T/X_R-0000194849", "https://rbc.wd3.myworkdayjobs.com/B/job/T/X_R-0000194849-1")
         self.assertEqual(sources.requisition(a), sources.requisition(b))
+
+    def test_stops_when_a_site_is_busy(self):
+        calls = []
+        def busy(url, body):
+            calls.append(url)
+            raise sources.urllib.error.HTTPError(url, 429, "Too Many Requests", {}, None)
+        with mock.patch.object(sources, "post_json", busy), mock.patch.object(sources, "BUSY", []):
+            self.assertEqual(list(sources.workday_site("a/wd3/X")) + list(sources.workday_site("b/wd3/X")), [])
+        self.assertEqual(len(calls), 1)
 
     def test_alert_names_the_jobs(self):
         j = lambda t, c: {"title": t, "company": c, "place": "Toronto, ON, Canada", "deadline": ""}

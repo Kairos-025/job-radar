@@ -2,6 +2,7 @@ import json
 import os
 import re
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
@@ -88,6 +89,7 @@ def workday(job):
     m = re.match(r"https://([\w-]+)\.(wd\d+)\.myworkdayjobs\.com/(?:[a-z]{2}-[A-Z]{2}/)?([^/]+)/(job/.+?)(?:\?.*)?$", job["link"])
     if not m:
         return job
+    time.sleep(PAUSE / 3)
     info = get_json(f"https://{m[1]}.{m[2]}.myworkdayjobs.com/wday/cxs/{m[1]}/{m[3]}/{m[4]}").get("jobPostingInfo", {})
     if job.get("source") == "workday":
         country, spot = (info.get("country") or {}).get("descriptor", ""), (info.get("location") or "").split(":")[-1]
@@ -137,12 +139,26 @@ NAMES = {"rbc": "Royal Bank of Canada", "bmo": "BMO", "capitalone": "Capital One
 STUDENT = r"\bintern(ship)?\b|co-?op\b|\bstudent|\bsummer\b|\bstage\b|stagiaire"
 
 
+BUSY, PAUSE = [], 3
+
+
 def workday_site(board):
     """Asks an employer's own Workday site for its newest tech jobs in Canada."""
     host, server, site = board.split("/")
+    if BUSY:
+        return
     root, seen = f"https://{host}.{server}.myworkdayjobs.com", set()
-    for words in ("software Canada", "data Canada", "developer"):
-        for j in post_json(f"{root}/wday/cxs/{host}/{site}/jobs", {"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": words}).get("jobPostings", []):
+    for words in ("software Canada", "data Canada"):
+        time.sleep(PAUSE)
+        try:
+            found = post_json(f"{root}/wday/cxs/{host}/{site}/jobs", {"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": words}).get("jobPostings", [])
+        except urllib.error.HTTPError as error:
+            if error.code == 429:   # asked to slow down, so leave Workday alone until the next run
+                BUSY.append(board)
+                print("Workday asked to slow down at", board)
+                return
+            raise
+        for j in found:
             path, title, spot = j.get("externalPath"), j.get("title") or "", j.get("locationsText") or ""
             if not path or path in seen:
                 continue

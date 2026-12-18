@@ -48,6 +48,7 @@ def device(d):
     return hashlib.sha256(d["sub"]["endpoint"].encode()).hexdigest()[:10]
 
 
+WORKDAY_PER_RUN = 6
 SLOTS = ("PUSH_ALERTS", "PUSH_ALERTS_PC")   # the phone's code and the computer's code
 
 
@@ -82,7 +83,7 @@ def push(title, body, link=""):
             d = json.loads(base64.urlsafe_b64decode(code + "=" * (-len(code) % 4)))
             name = device(d)
             webpush(d["sub"], json.dumps({"title": title, "body": body, "hash": link}), vapid_private_key=d["key"],
-                    vapid_claims={"sub": "mailto:john73@uwindsor.ca"}, ttl=43200, timeout=20)
+                    vapid_claims={"sub": "mailto:john73@uwindsor.ca"}, ttl=43200, timeout=20, headers={"Urgency": "high"})   # high, or Android holds it while the phone rests
             sent += 1
             REACHED[name] = {"ok": True, "at": clock()}
         except Exception as error:
@@ -153,6 +154,9 @@ def run(now=None):
 
     listed = collect("list", sources.public_list())
     boards = sources.discover([j["link"] for j in listed], read(ROOT / "finder" / "companies.json", {}))
+    if boards.get("workday"):   # a few employers at a time, so their sites are never flooded
+        turn = now.hour * 2 + (now.minute >= 30)
+        boards["workday"] = [boards["workday"][(turn * WORKDAY_PER_RUN + i) % len(boards["workday"])] for i in range(min(WORKDAY_PER_RUN, len(boards["workday"])))]
     raw = [j for kind, names in boards.items() for name in names for j in collect(f"{kind}/{name}", sources.BOARDS[kind](name))]
     raw += collect("adzuna", sources.adzuna(now.hour))
 
