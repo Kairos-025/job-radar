@@ -94,18 +94,26 @@ def push(title, body, link=""):
     return sent
 
 
+def wording(jobs):
+    """Names the jobs in the alert itself: the companies in the title, then each job and its city."""
+    if len(jobs) == 1:
+        j = jobs[0]
+        return f"New: {j['title']}", [f"{j['company']}, {j['place'].replace(', Canada', '')}", *([f"Closes {j['deadline']}"] if j.get("deadline") else [])]
+    firms = list(dict.fromkeys(j["company"] for j in jobs))
+    title = f"{len(jobs)} new jobs: " + ", ".join(firms[:3]) + (f" +{len(firms) - 3}" if len(firms) > 3 else "")
+    return title, [f"• {j['title']}, {j['company']} ({j['place'].split(',')[0]})" for j in jobs[:7]] + ([f"and {len(jobs) - 7} more"] if len(jobs) > 7 else [])
+
+
 def notify(jobs, now):
     topic, devices = os.environ.get("NTFY_TOPIC"), saved_codes()
     if not jobs or not (topic or devices):
         return False
-    lines = [f"{j['title']}, {j['company']} ({j['place'].replace(', Canada', '')})" for j in jobs[:5]]
-    if len(jobs) > 5:
-        lines.append(f"and {len(jobs) - 5} more")
+    title, lines = wording(jobs)
     if devices:
-        sent = push(f"{len(jobs)} new job{'s' if len(jobs) > 1 else ''} on your radar", "\n".join(lines), f"#job-{jobs[0]['id']}" if len(jobs) == 1 else "#jobs")
+        sent = push(title, "\n".join(lines), f"#job-{jobs[0]['id']}" if len(jobs) == 1 else "#jobs")
         if not topic:
             return bool(sent)
-    body = {"topic": topic, "title": f"{len(jobs)} new job{'s' if len(jobs) > 1 else ''} on your radar", "message": "\n".join(lines), "tags": ["satellite"]}
+    body = {"topic": topic, "title": title, "message": "\n".join(lines), "tags": ["satellite"]}
     if os.environ.get("APP_URL"):
         body["click"] = os.environ["APP_URL"] + (f"#job-{jobs[0]['id']}" if len(jobs) == 1 else "")
     urllib.request.urlopen(urllib.request.Request("https://ntfy.sh/", json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=20)
@@ -149,6 +157,7 @@ def run(now=None):
     raw += collect("adzuna", sources.adzuna(now.hour))
 
     saved_links = {j["link"]: k for k, j in jobs.items()}
+    seen_reqs = {r for j in jobs.values() if (r := sources.requisition(j["link"]))}
     seen_links, fresh, details = {j["link"] for j in jobs.values()}, [], 0
     for item in raw + listed:
         if not item.get("link") or not item["link"].startswith("https://"):
@@ -166,6 +175,8 @@ def run(now=None):
             elif known and not known.get("needs"):
                 known["needs"] = rules.needs(item.get("text"))
             continue
+        if sources.requisition(item["link"]) in seen_reqs:   # the same job on another of the employer's pages
+            continue
         posted = rules.day(item.get("posted"))
         if posted and posted < (today - timedelta(days=FRESH_DAYS)).isoformat():
             continue
@@ -175,11 +186,15 @@ def run(now=None):
                 item = sources.posting(item)
             except Exception:
                 pass
+        if item.get("check_place"):   # its country is not confirmed yet
+            continue
         job = rules.judge(item, skills)
         if not job:
             continue
         job["id"] = job_id(job)
         seen_links.add(job["link"])
+        if sources.requisition(job["link"]):
+            seen_reqs.add(sources.requisition(job["link"]))
         if job["id"] not in jobs:
             job["found"] = stamp
             jobs[job["id"]] = job
@@ -229,5 +244,6 @@ def save(jobs, info, state):
 
 if __name__ == "__main__":
     if os.environ.get("TEST_ALERT") == "true":
-        push("Job radar", "Alerts are working on this device.")
+        newest = read(DATA / "jobs.json", {"jobs": []})["jobs"][:3]
+        push("Test alert. Real ones look like this:", "\n".join(wording(newest)[1]) if len(newest) > 1 else "Alerts are working on this device.", "#jobs")
     run()

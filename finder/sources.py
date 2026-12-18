@@ -4,6 +4,8 @@ import re
 import time
 import urllib.parse
 import urllib.request
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 LIST = "https://raw.githubusercontent.com/negarprh/Canadian-Tech-Internships-2027/main/README.md"
 PORTFOLIO = "https://firestore.googleapis.com/v1/projects/kairos-portfolio/databases/(default)/documents/portfolio/main"
@@ -23,6 +25,12 @@ def get(url, tries=2):
 
 def get_json(url):
     return json.loads(get(url))
+
+
+def post_json(url, body):
+    headers = {**AGENT, "Content-Type": "application/json", "Accept": "application/json"}
+    with urllib.request.urlopen(urllib.request.Request(url, json.dumps(body).encode(), headers), timeout=20) as r:
+        return json.loads(r.read().decode("utf-8", "replace"))
 
 
 def unwrap(v):
@@ -54,6 +62,12 @@ def public_list():
                    "posted": cells[4], "employment": "Intern", "source": "list"}
 
 
+def requisition(link):
+    """The employer's own job number in a Workday link, so one job is never listed twice."""
+    m = re.match(r"https://([\w-]+)\.wd\d+\.myworkdayjobs\.com/.*_(R-?\w*\d{4,})(?:-\d{1,2})?/?(?:\?.*)?$", link)
+    return f"{m[1]}/{m[2]}" if m else ""
+
+
 def posting(job):
     """Adds the full description, from Workday or from the job data most career pages carry for search engines."""
     if "myworkdayjobs.com" in job["link"]:
@@ -75,6 +89,11 @@ def workday(job):
     if not m:
         return job
     info = get_json(f"https://{m[1]}.{m[2]}.myworkdayjobs.com/wday/cxs/{m[1]}/{m[3]}/{m[4]}").get("jobPostingInfo", {})
+    if job.get("source") == "workday":
+        country, spot = (info.get("country") or {}).get("descriptor", ""), (info.get("location") or "").split(":")[-1]
+        place = job["place"] if not job.get("check_place") else (spot.title() if spot.isupper() else spot) + ", " + country
+        return {**job, "text": info.get("jobDescription", ""), "mode": info.get("remoteType") or "", "deadline": info.get("endDate"), "place": place, "check_place": False,
+                "posted": info.get("startDate") or job["posted"], "employment": job["employment"] + " " + str(info.get("timeType") or "")}
     return {**job, "text": info.get("jobDescription", ""), "mode": info.get("remoteType") or "", "deadline": info.get("endDate"),
             "employment": "Intern " + str(info.get("timeType") or "")}
 
@@ -113,7 +132,32 @@ def recruitee(board):
                "employment": j.get("employment_type_code"), "mode": mode}
 
 
-BOARDS = {"greenhouse": greenhouse, "ashby": ashby, "lever": lever, "recruitee": recruitee}
+NAMES = {"rbc": "Royal Bank of Canada", "bmo": "BMO", "capitalone": "Capital One", "mastercard": "Mastercard", "soti": "SOTI", "rockwellautomation": "Rockwell Automation", "intactfc": "Intact", "cboe": "Cboe", "cibc": "CIBC",
+         "tmx": "TMX", "olg": "OLG", "cae": "CAE", "nvidia": "NVIDIA", "canadiantirecorporation": "Canadian Tire", "bdo": "BDO", "ia": "iA Financial", "investpsp": "PSP Investments", "geaerospace": "GE Aerospace", "brucepower": "Bruce Power"}
+STUDENT = r"\bintern(ship)?\b|co-?op\b|\bstudent|\bsummer\b|\bstage\b|stagiaire"
+
+
+def workday_site(board):
+    """Asks an employer's own Workday site for its newest tech jobs in Canada."""
+    host, server, site = board.split("/")
+    root, seen = f"https://{host}.{server}.myworkdayjobs.com", set()
+    for words in ("software Canada", "data Canada", "developer"):
+        for j in post_json(f"{root}/wday/cxs/{host}/{site}/jobs", {"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": words}).get("jobPostings", []):
+            path, title, spot = j.get("externalPath"), j.get("title") or "", j.get("locationsText") or ""
+            if not path or path in seen:
+                continue
+            seen.add(path)
+            age = re.search(r"today|yesterday|(\d+)", j.get("postedOn") or "", re.I)
+            days = 0 if not age or age[0].lower() == "today" else 1 if age[0].lower() == "yesterday" else int(age[1])
+            student = bool(re.search(STUDENT, title, re.I))
+            sure = "canada" in spot.lower()
+            if not sure and not student:
+                continue
+            yield {"title": title, "company": NAMES.get(host, host.title()), "place": spot if sure else spot + ", Canada", "check_place": not sure, "link": f"{root}/{site}{path}",
+                   "posted": (datetime.now(ZoneInfo("America/Toronto")).date() - timedelta(days=days)).isoformat(), "employment": "Intern" if student else "", "source": "workday"}
+
+
+BOARDS = {"workday": workday_site, "greenhouse": greenhouse, "ashby": ashby, "lever": lever, "recruitee": recruitee}
 SLUGS = {"greenhouse": r"(?:boards|job-boards)\.greenhouse\.io/([\w-]+)", "ashby": r"jobs\.ashbyhq\.com/([\w.%-]+)", "lever": r"jobs\.lever\.co/([\w-]+)", "recruitee": r"([\w-]+)\.recruitee\.com"}
 
 
@@ -124,6 +168,9 @@ def discover(links, known):
         for name in re.findall(pattern, "\n".join(links)):
             if name not in boards.setdefault(kind, []) and name != "embed":
                 boards[kind].append(name)
+    for host, server, site in re.findall(r"https://([\w-]+)\.(wd\d+)\.myworkdayjobs\.com/(?:[a-z]{2}-[A-Z]{2}/)?([^/]+)/job/", "\n".join(links)):
+        if f"{host}/{server}/{site}" not in boards.setdefault("workday", []) and len(boards["workday"]) < 45:
+            boards["workday"].append(f"{host}/{server}/{site}")
     return boards
 
 

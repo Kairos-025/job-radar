@@ -1,6 +1,36 @@
 {
-  "greenhouse": ["lyft", "doordashcanada", "asteraearlycareer2027", "tenstorrentuniversity"],
-  "ashby": ["telus-digital", "rivianvw.tech", "steel", "wayve", "georgian", "cohere"],
-  "lever": ["waabi", "nuvacore", "magnetforensics", "eqbank", "bosonai"],
-  "recruitee": ["huaweicanada"]
+ "greenhouse": [
+  "lyft",
+  "doordashcanada",
+  "asteraearlycareer2027",
+  "tenstorrentuniversity"
+ ],
+ "ashby": [
+  "telus-digital",
+  "rivianvw.tech",
+  "steel",
+  "wayve",
+  "georgian",
+  "cohere"
+ ],
+ "lever": [
+  "waabi",
+  "nuvacore",
+  "magnetforensics",
+  "eqbank",
+  "bosonai"
+ ],
+ "recruitee": [
+  "huaweicanada"
+ ],
+ "workday": [
+  "rbc/wd3/RBCEARLYTALENT1",
+  "bmo/wd3/Privileged",
+  "capitalone/wd12/Capital_One",
+  "mastercard/wd1/Campus",
+  "soti/wd3/SOTI-Next-Gen",
+  "rockwellautomation/wd1/External-Rockwell-Automation-Early-Careers",
+  "intactfc/wd3/intactfc",
+  "cboe/wd1/External_Career_CBOE"
+ ]
 }

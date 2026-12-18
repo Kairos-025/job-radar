@@ -80,6 +80,32 @@ class Finder(unittest.TestCase):
         with mock.patch.object(sources, "get", lambda url, tries=2: page):
             self.assertIn("SQL", sources.posting({"link": "https://a.co/1"})["text"])
 
+    def test_employer_sites(self):
+        jobs = [("2027 CFO, Summer AI & Data Scientist Intern (12 Months)", "TORONTO, Ontario, Canada", "Posted Yesterday", "R-0000194718"),
+                ("2027 Summer Student Opportunities Capital Markets, QTS - Software Developer, 4 months, Halifax", "90 WESTERN PKY:BEDFORD", "Posted 2 Days Ago", "R-0000195037-1"),
+                ("Summer Software Developer Intern", "ONE:PUTRAJAYA", "Posted Today", "R-0000192892-1"),
+                ("2027 Summer Student Opportunities RBC Borealis - Software Developer", "TORONTO, Ontario, Canada", "Posted 4 Days Ago", "R-0000194849-1"),
+                ("Senior Administrator, Securities Lending", "ONE:PUTRAJAYA", "Posted 23 Days Ago", "R-0000192893-1")]
+        with mock.patch.object(sources, "post_json", lambda url, body: {"jobPostings": [{"title": t, "locationsText": p, "postedOn": d, "externalPath": f"/job/X/J_{r}"} for t, p, d, r in jobs]}):
+            rows = list(sources.workday_site("rbc/wd3/RBCEARLYTALENT1"))
+        self.assertEqual(len(rows), 4)
+        info = {"location": "90 WESTERN PKY:BEDFORD", "country": {"descriptor": "Canada"}, "startDate": "2026-12-16", "endDate": "2027-01-17", "jobDescription": "Python and SQL", "timeType": "Full time"}
+        with mock.patch.object(sources, "get_json", lambda url: {"jobPostingInfo": info}):
+            job = rules.judge(sources.posting(rows[1]))
+        self.assertEqual((job["place"], job["posted"], job["type"]), ("Bedford, Canada", "2026-12-16", "Co-op/Internship"))
+        with mock.patch.object(sources, "get_json", lambda url: {"jobPostingInfo": {**info, "country": {"descriptor": "Malaysia"}, "location": "ONE:PUTRAJAYA"}}):
+            self.assertIsNone(rules.judge(sources.posting(rows[2])))
+        self.assertIsNotNone(rules.judge(rows[0]))
+        a, b = ("https://rbc.wd3.myworkdayjobs.com/A/job/T/X_R-0000194849", "https://rbc.wd3.myworkdayjobs.com/B/job/T/X_R-0000194849-1")
+        self.assertEqual(sources.requisition(a), sources.requisition(b))
+
+    def test_alert_names_the_jobs(self):
+        j = lambda t, c: {"title": t, "company": c, "place": "Toronto, ON, Canada", "deadline": ""}
+        self.assertEqual(main.wording([j("Data Intern", "RBC")]), ("New: Data Intern", ["RBC, Toronto, ON"]))
+        title, lines = main.wording([j("A", "RBC"), j("B", "CN"), j("C", "RBC")])
+        self.assertEqual(title, "3 new jobs: RBC, CN")
+        self.assertEqual(lines[0], "• A, RBC (Toronto)")
+
     def test_finds_sorts_and_reads_jobs(self):
         jobs = {j["title"]: j for j in self.run_at(12)["jobs"]}
         self.assertEqual(set(jobs), {"Software Developer Co-op (Summer 2027)", "QA Intern (Winter 2027)", "Software Engineer, New Grad", "Junior Support Developer", "Junior Web Developer"})

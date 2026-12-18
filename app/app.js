@@ -3,7 +3,7 @@ import ICONS from "./icons.js";
 const PORTFOLIO = "https://firestore.googleapis.com/v1/projects/kairos-portfolio/databases/(default)/documents/portfolio/main";
 const FIREBASE = "https://www.gstatic.com/firebasejs/13.2.0/";
 const INSIDE_CLAUDE = Boolean(window.claude) || /claude/.test(location.hostname);
-const VERSION = 14;
+const VERSION = 15;
 const PAGE = 24;
 const MAX_DAYS = 7;   // jobs posted longer ago than this are hidden, unless you applied
 
@@ -274,7 +274,7 @@ const nickname = async sub => [...new Uint8Array(await crypto.subtle.digest("SHA
 async function testAlert() {
   try {
     const reg = await within(navigator.serviceWorker.ready, 15000, "The background worker did not start");
-    await reg.showNotification("Job radar", { body: "This device can show alerts.", icon: "images/icon-maskable.png", badge: "images/icon-192.png", tag: "radar-test", renotify: true, data: "#settings" });
+    await reg.showNotification("Test alert. Real ones look like this:", { body: all.slice(0, 3).map(j => `• ${j.title}, ${j.company}`).join("\n") || "This device can show alerts.", icon: "images/icon-maskable.png", badge: "images/icon-192.png", tag: "radar-test", renotify: true, data: "#settings" });
     toast("Test sent. Check your notifications.");
   } catch (e) { toast("The test could not be shown. Check this app's notification settings."); console.warn(e); }
 }
