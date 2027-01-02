@@ -116,8 +116,8 @@ const REVIEW = { type: "object", properties: { wrong: { type: "array", items: { 
 export async function instructions() {
   const read = async f => { try { const r = await fetch("data/" + f, { cache: "no-cache" }); return r.ok ? await r.text() : ""; } catch { return ""; } };
   const clean = t => t.split(/\r?\n/).filter(l => !/^\s*#/.test(l)).join("\n").replace(/^MY OWN RESUME INSTRUCTIONS[\s\S]*?lines that start with # are notes to yourself and are not sent to the ai\.\s*/i, "").trim().slice(0, 6000);
-  const [house, mine] = await Promise.all([read("resume-prompt.txt"), read("my-prompt.txt")]);
-  return { house: house.trim().slice(0, 8000), mine: clean(mine) };
+  const [house, mine, models] = await Promise.all([read("resume-prompt.txt"), read("my-prompt.txt"), read("examples.txt")]);
+  return { house: house.trim().slice(0, 8000), mine: clean(mine), models: models.trim().slice(0, 6000) };
 }
 
 /* brief: { house, mine (the two prompt files, see instructions()), job, role, projects: [{ name, must, facts }], work: [{ name, facts }], about: [facts], skills, missing, posting, past, vocab, spare(name) } */
@@ -125,7 +125,9 @@ export async function write(key, brief, step = () => {}) {
   const started = Date.now(), late = (ms = 150000) => Date.now() - started > ms;   // past this, the code checks alone decide
   const { job, projects, work, about, skills, past } = brief, want = Math.min(4, projects.length), must = projects.find(p => p.must);
   const traps = (brief.traps || []).filter(t => t && t.kind !== "apply").map(t => String(t.text).slice(0, 220));
-  const ctx = { vocab: [...new Set([...TECH, ...brief.vocab])], past, bait: baitWords(traps) };
+  // the model lines are a standard to reach, never lines to copy, so a copy counts as reused
+  const modelLines = (brief.models || "").split(/\r?\n/).filter(l => l.length >= 40 && !/^(weak:|lines claude|the resume writer)/i.test(l.trim()));
+  const ctx = { vocab: [...new Set([...TECH, ...brief.vocab])], past: [...past, ...modelLines], bait: baitWords(traps) };
   const everything = ["fourth-year Computer Science co-op student, software engineering specialization, applied IT minor", ...about, ...projects.flatMap(p => [p.name, ...p.facts]), ...work.flatMap(w => [w.name, ...w.facts]), ...skills, job.title, job.company, "student co-op"];
   const listing = a => a.map(p => `## ${p.name}\n${(p.notes || p.facts).map(f => "- " + bare(f)).join("\n")}`).join("\n\n");
   const rules = `WHAT GOOD LOOKS LIKE (about someone else, so never reuse these words or numbers)
@@ -173,7 +175,9 @@ ABOUT HIM
 - strongest results: model F1 from 17.5 to 85.4. fair test of three AI approaches on 1,000 questions. retrieval hit rate 60% to 82%. 3D scene held at 60 FPS. hero videos 88% smaller. API with 8 routes and fallbacks for failures. caught a sales data error that made profit figures unreliable
 Skills: ${skills.join(", ")}
 
-The facts below are rough notes, not finished lines. Turn them into your own sentences. Never copy a note's wording.
+${brief.models ? `${brief.models}
+
+` : ""}The facts below are rough notes, not finished lines. Turn them into your own sentences. Never copy a note's wording.
 
 PROJECT FACTS
 ${listing(projects)}

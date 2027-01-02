@@ -4,3 +4,15 @@ Your rules win over the house rules, except the TRUTH rules: nothing untrue ever
 Lines that start with # are notes to yourself and are not sent to the AI.
 
 # Example (delete the # to use it): Put the AI-Powered Fraud Detection Platform first for any data or AI job.
+
+# Rules Claude added from the review of the Capital One resume. Edit or delete any of them.
+Summary line 1 always starts "Computer Science student applying for" and names the company and the role the way a person would say it, never a job title pasted with its commas.
+Summary line 3 proves something with a fact that matters for this job. Never a generic line about leadership, teamwork or being comfortable with anything.
+A fact used in the summary is not repeated in a bullet below it, and the reverse.
+Every bullet says what was done and either how or what came of it. No thin lines that only name a feature, and no vague lines like "optimized for smooth, stable motion". Use a more specific fact instead.
+For data, AI and machine learning jobs: put the AI & Machine Learning row first and the Data & Analysis row second, then Languages with Python first and SQL second. Lead the projects with the capstone and the fraud detection platform.
+For software and web jobs: put Languages first with the job's main language at the front. Lead the projects with the capstone and Frutica.
+For IT support and help desk jobs: lead with the tools, operating systems and troubleshooting facts, and the mentoring and workshop experience.
+For graphics, game and embedded jobs: lead with the B-Spline 3D Animation Engine and the Virtual Reality Museum.
+Drop the "Ways of Working" skills row whenever space is tight, and always for data jobs.
+

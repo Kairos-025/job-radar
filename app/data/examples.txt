@@ -1,0 +1,35 @@
+STYLE MODELS
+Lines Claude wrote for Kairos's earlier resumes. They show the standard: a concrete action, a specific detail, and a number or result.
+The resume writer learns the standard from them. It never copies them word for word or reuses their sentence shapes.
+
+SUMMARY, LINE 1 (names the real role, says what fits)
+Computer Science student applying for the Data Engineering Intern role at IG Wealth Management
+Computer Science student applying for the GenAI Engineer Co-op, with a capstone that fine-tuned an LLM
+
+SUMMARY, LINES 2 AND 3 (one measured result, then one thing built or led)
+Lifted question-answering accuracy from 17.5 to 85.4 F1 through machine learning experiments in a capstone
+Has built a store's ordering system from the database up, along with real-time 3D software in Java and C
+
+PROJECT BULLETS
+Pushed answer F1 to 85.4 with a QLoRA adapter trained on 4,000 examples, against 62.7 for the best prompt
+Tested three AI approaches against one fixed set of 1,000 questions, so every score could be compared fairly
+Embedded 1,204 text passages in a FAISS index, then raised top-1 retrieval from 60% to 82% with a reranker
+Traced why retrieval scored below the best prompt (59.7 against 62.7 F1) to how the model phrased answers
+Fitted training of 4,000 examples into about an hour on one free T4 GPU by updating 0.65% of the weights
+Paired an Isolation Forest of 100 trees with the Gemini API, so an alert can come with a written reason
+Visualized flagged activity across three interactive Plotly views with a flag rate users tune from 1 to 50%
+Designed an Express REST API with 8 routes and a four-table SQLite schema for products, orders, and messages
+Planned for failure with local fallbacks that keep 20 product pages loading when the backend is offline
+Computed smooth motion paths from 40 control points with 50 samples per segment
+Extended an object-oriented Java codebase with 360° navigation, collision detection, and 15+ exhibits
+
+EXPERIENCE BULLETS
+Reported a data-quality issue where revenue matched cost, which made profit figures unreliable
+Taught programming and sensor basics to 5 high school students, 90% of whom completed a navigation challenge
+Teamed up with 3 mentors on a 4-hour workshop for 15+ participants, fixing hardware and connectivity issues
+
+WEAK LINES AND WHY (from a real draft, so never write lines like these)
+Weak: "Connected fruit search to a public nutrition API". Too thin: it says what was wired up, not what users can do or how well it worked.
+Weak: "Optimized rendering and camera transitions for smooth, stable motion". Vague: no detail of what was done. Use a specific fact instead, such as the follow camera that keeps the subject centred.
+Weak: "Comfortable taking the lead, with sprint planning and code reviews for a team of four". A generic soft-skill line. Prove it with a result instead.
+Weak: "seeking the Intern, Data Scientist position". A job title pasted with its commas. Say the role the way a person would: "Capital One's Data Scientist Internship".
