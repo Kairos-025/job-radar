@@ -55,8 +55,12 @@ const unpad = (t, low) => { let s = t; for (const w of padding(t, low)) if (!/^e
 /* words in a line that its facts never use, by stem, so "models" matches "modelling" */
 const stems = t => (bare(t).toLowerCase().match(/[a-z][a-z+#-]{2,}/g) || []).filter(w => !STOP.has(w));
 const unknown = (t, known) => { const have = new Set(stems(known).flatMap(w => [w, ...w.split("-")]).map(w => w.slice(0, 5))); return stems(t).filter(w => !w.split("-").some(x => have.has(x.slice(0, 5)))); };
+/* plain linking words that add no new claim, so they never count as drift */
+const DRIFT_OK = new Set("each every both only once first then after before across within without into onto over under between while which where when also their they them this these those same other more most less than very just about around make made makes build built uses used using help helped helps keep kept keeps show shows shown give gives given turn turned turns real".split(" "));
 const STOP = new Set("a an the and or to of in on for with from by at as it its that into using through while so".split(" "));
 const pairs = t => { const w = bare(t).toLowerCase().match(/[a-z0-9.+#%-]+/g)?.filter(x => !STOP.has(x)) || []; return new Set(w.slice(1).map((x, i) => w[i] + " " + x)); };
+/* share of content words two lines have in common, by stem, so "revenue matched cost" and "revenue and cost were identical" meet */
+const overlap = (a, b) => { const x = new Set(stems(a).slice(1).map(w => w.slice(0, 5))), y = new Set(stems(b).slice(1).map(w => w.slice(0, 5))); let n = 0; x.forEach(w => { if (y.has(w)) n++; }); return n / Math.max(1, Math.min(x.size, y.size)); };
 export const alike = (a, b) => { const x = pairs(a), y = pairs(b); let n = 0; x.forEach(p => { if (y.has(p)) n++; }); return n / Math.max(1, Math.min(x.size, y.size)); };
 const first = t => bare(t).trim().toLowerCase().split(/[\s,]/)[0];
 /* at most two bold terms a line, and never a bare number such as **5** */
@@ -80,6 +84,10 @@ function problems(line, facts, ctx) {
     if (ctx.summary === 2 && !numbers(t).length) out.push("line 2 needs a real result with its number");
     if (ctx.summary > 1 && loose < .6) out.push("vague, so state one real result or experience from the facts");
   } else if (loose < .3) soft.push("not clearly tied to a fact");
+  // new words beyond the opening verb: added audiences, scale or detail ("audit teams", "ledger", "pipelines")
+  const drift = unknown(t.replace(/^\W*\w+/, ""), known).filter(w => !DRIFT_OK.has(w));
+  if (drift.length >= 3) out.push("adds words the facts never use, so it may say something new: " + drift.join(", ") + ". Use the facts' own key terms");
+  else if (drift.length === 2) soft.push("adds words the facts don't use: " + drift.join(", "));
   if (FILLER.test(t)) soft.push("an overused word: " + t.match(FILLER)[0]);
   if (t.length > 114) (t.length > 130 ? out : soft).push(`too long (${t.length} characters, the limit is 108)`);
   if (t.length < 40) out.push("too short");
@@ -141,6 +149,7 @@ RULES
 - Use only the facts given. Never add or change a number, tool, result, employer, title or duty. If a fact doesn't say it, leave it out.
 - Say exactly what the fact says. If it says "sensors", don't write "distance sensors". If it says "director", don't write "leadership". Don't add praise words such as accurately, rigorous, critical, complex, sound or key.
 - Each line is 60 to 108 characters, starts with a capital letter and has no full stop, em dash or semicolon.
+- Each bullet in a project or job uses a different fact. Never say the same fact twice in other words, and never repeat a summary fact in a bullet.
 - Every bullet starts with a different strong past-tense verb. No verb opens two bullets anywhere on the page.
 - Mark one or two key terms per line in **double asterisks**. Don't bold bare numbers, and keep the space between words.
 - Canadian spelling. Natural, specific, human. Never use: hands-on, passionate, leveraged, spearheaded, utilized, robust, seamless, dynamic, cutting-edge.
@@ -177,7 +186,7 @@ Skills: ${skills.join(", ")}
 
 ${brief.models ? `${brief.models}
 
-` : ""}The facts below are rough notes, not finished lines. Turn them into your own sentences. Never copy a note's wording.
+` : ""}The facts below are rough notes, not finished lines. Turn them into finished sentences in your own order and rhythm, but keep the notes' key terms. Never add an audience, a scale word, a setting or a detail the notes don't give ("audit teams", "pipelines", "ledger", "corrupted"). Plain and true beats clever and new.
 
 PROJECT FACTS
 ${listing(projects)}
@@ -224,6 +233,8 @@ ${past.slice(-70).map(t => "- " + bare(t)).join("\n") || "- nothing yet"}`;
       if (copied(t, r.where)) why.push("copied from the notes, so say the same fact in your own words and sentence shape");
       if (r.where === "summary" && r.i === 2 && rows.some(q => q.where !== "summary" && numbers(t).some(x => !["85.4", "17.5"].includes(x) && numbers(q.at[q.i]).includes(x)))) why.push("repeats a number that a bullet below already uses, so use a different fact");
       if (rows.slice(0, n).some(q => alike(q.at[q.i], t) > .6)) why.push("says the same thing as another line");
+      else { const twin = rows.slice(0, n).find(q => (q.where === r.where || q.where === "summary" || r.where === "summary") && overlap(q.at[q.i], t) >= .45);
+        if (twin) { hard.push(`repeats the same fact as "${bare(twin.at[twin.i]).slice(0, 60)}", so use a different fact`); } }
       if (hard.length || why.length) bad.push({ n, hard: hard.length > 0, why: [...hard, ...why].join(", ") });
     });
     if (must) { const p = x.projects.find(q => q.name === must.name); if (p && !p.bullets.some(t => t.includes(must.must))) bad.push({ n: rows.findIndex(r => r.at === p.bullets), hard: true, why: "one bullet here must include " + must.must, must: true }); }

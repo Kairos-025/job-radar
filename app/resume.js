@@ -80,7 +80,10 @@ function plan(job, folio, extra, bank, ui, used, turn) {
   const isWanted = s => wanted.some(w => w.toLowerCase() === s.toLowerCase() || (w === "C++" && s === "C/C++"));
   const weight = s => (isWanted(s) ? 0 : inUse.has(s.toLowerCase()) ? 2 : ui.strongIn(s) ? 3 : 4) + noise(s);
   const has = s => mine.some(m => m.toLowerCase() === s.toLowerCase());
-  const rows = bank.rows[angle].map(([names, kinds]) => ({ name: names[hash(seed + names[0]) % names.length], items: kinds.flatMap(k => bank.skills[k]).filter(has).sort((a, b) => weight(a) - weight(b)).slice(0, 9) }));
+  // for data and machine learning jobs, Python then SQL always lead the languages row
+  const lead = ["ml", "data"].includes(angle) ? ["Python", "SQL"] : [];
+  const pinned = (items, kinds) => kinds.includes("lang") ? [...lead.filter(s => items.includes(s)), ...items.filter(s => !lead.includes(s))] : items;
+  const rows = bank.rows[angle].map(([names, kinds]) => ({ name: names[hash(seed + names[0]) % names.length], items: pinned(kinds.flatMap(k => bank.skills[k]).filter(has).sort((a, b) => weight(a) - weight(b)), kinds).slice(0, 9) }));
   const placed = new Set(rows.flatMap(r => r.items).map(s => s.toLowerCase()));
   const loose = mine.filter(s => !placed.has(s.toLowerCase()) && (isWanted(s) || (!sorted.has(s.toLowerCase()) && !/^(algorithms|data structures|networking|tcp\/ip)$/i.test(s))));
   if (loose.length) rows.at(-1).items.push(...loose.slice(0, 4));

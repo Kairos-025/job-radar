@@ -1211,20 +1211,20 @@
    ],
    [
     [
-     "Languages",
-     "Programming"
-    ],
-    [
-     "lang"
-    ]
-   ],
-   [
-    [
      "Data",
      "Data & Analysis"
     ],
     [
      "data"
+    ]
+   ],
+   [
+    [
+     "Languages",
+     "Programming"
+    ],
+    [
+     "lang"
     ]
    ],
    [
@@ -1235,15 +1235,6 @@
     [
      "cloud",
      "tools"
-    ]
-   ],
-   [
-    [
-     "Practices",
-     "Ways of Working"
-    ],
-    [
-     "practice"
     ]
    ]
   ],
@@ -1259,20 +1250,20 @@
    ],
    [
     [
-     "Languages",
-     "Programming"
-    ],
-    [
-     "lang"
-    ]
-   ],
-   [
-    [
      "Machine Learning",
      "AI & Modelling"
     ],
     [
      "ml"
+    ]
+   ],
+   [
+    [
+     "Languages",
+     "Programming"
+    ],
+    [
+     "lang"
     ]
    ],
    [
@@ -1283,15 +1274,6 @@
     [
      "cloud",
      "tools"
-    ]
-   ],
-   [
-    [
-     "Practices",
-     "Ways of Working"
-    ],
-    [
-     "practice"
     ]
    ]
   ],
