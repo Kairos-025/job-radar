@@ -35,8 +35,10 @@ FOLIO = {"fields": {"status": {"mapValue": {"fields": {"open": {"booleanValue": 
 
 
 def fake_get(url, tries=2):
-    if url == sources.LIST:
+    if "raw.githubusercontent.com/negarprh/" in url:
         return LIST
+    if "raw.githubusercontent.com/" in url:
+        raise OSError("list not reachable in tests")
     if url == sources.PORTFOLIO:
         return json.dumps(FOLIO)
     for part, answer in ANSWERS.items():
@@ -158,6 +160,36 @@ class Finder(unittest.TestCase):
         with mock.patch.object(sources, "public_list", lambda: iter([{"title": "Other Intern", "company": "B", "place": "Toronto, ON", "link": "https://b.co", "posted": "Dec 1, 2026"}])):
             titles = [j["title"] for j in self.run_at(13)["jobs"]]
         self.assertNotIn("Software Developer Co-op (Summer 2027)", titles)
+
+    def test_reads_every_list_style(self):
+        zapply = "| Company | Role | Location | Posted | Visa | **Apply** |\n|---|---|---|---|---|---|\n| **TD Bank** | Software Engineer I | Toronto | 2d |  | [<img src=\"images/apply.png\">](https://td.example/job/1?utm_source=zapply) |\n| **Big Co** | Software Engineer II | Toronto | 1d |  | [<img src=\"x\">](https://big.example/2) |"
+        who = "## Internships and co-ops\n### Software\n| Company | Role | Location | Posted | Apply |\n|---|---|---|---|---|\n| [Encepta](https://whoshiringtech.com/company/encepta/) | Data Co-op | Burnaby | 3d | [Apply](https://encepta.example/190) |\n| [Lyft](https://whoshiringtech.com/company/lyft/) | Data Intern | Toronto | 3mo | Archived |"
+        texts = {"zapply": zapply, "who": who}
+        with mock.patch.object(sources, "list_text", lambda repo: texts[repo]):
+            z = list(sources.read_list("zapply", "zapply"))
+            w = list(sources.read_list("whoshiring", "who"))
+        self.assertEqual(z[0]["link"], "https://td.example/job/1")
+        self.assertTrue(z[0]["early"])
+        self.assertFalse(z[1]["early"])
+        self.assertEqual([j["company"] for j in w], ["Encepta"])
+        self.assertEqual(w[0]["employment"], "Intern")
+        self.assertRegex(w[0]["posted"], r"^\d{4}-\d\d-\d\d$")
+
+    def test_list_dates_need_no_year(self):
+        today = sources.datetime.now(sources.ZoneInfo("America/Toronto")).date()
+        self.assertEqual(sources.when("Today"), today.isoformat())
+        self.assertEqual(sources.when("First seen 1w"), (today - sources.timedelta(days=7)).isoformat())
+        self.assertLessEqual(sources.when("Jan 1"), today.isoformat())
+
+    def test_one_list_failing_keeps_the_others(self):
+        def fake(name, repo):
+            if name == "zapply":
+                raise OSError("down")
+            return iter([{"link": f"https://{name}.example", "source": name}])
+        with mock.patch.object(sources, "read_list", fake):
+            rows = list(sources.public_list())
+        self.assertEqual(len(rows), len(sources.LISTS) - 1)
+        self.assertTrue(str(sources.LIST_REPORT["zapply"]).startswith("failed"))
 
 
 if __name__ == "__main__":

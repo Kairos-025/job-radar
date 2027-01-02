@@ -8,7 +8,15 @@ import urllib.request
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-LIST = "https://raw.githubusercontent.com/negarprh/Canadian-Tech-Internships-2027/main/README.md"
+# Community job lists on GitHub. {year} is filled in when the finder runs, so next year's
+# list is picked up by itself once it exists, and this file never needs a year typed in.
+LISTS = {
+    "zapply": "zapplyjobs/Canada-Jobs-{year}",                      # entry-level and new grad, refreshed every few minutes
+    "csjobs": "mazentalsam/Canada-CS-Internships-New-Grad",         # internships, co-ops and new grad, refreshed hourly
+    "whoshiring": "whoshiringtech/Canada-Tech-Internships-{year}",  # internships and entry-level, refreshed daily
+    "negarprh": "negarprh/Canadian-Tech-Internships-{year}",        # internships
+}
+LIST_REPORT = {}   # how many rows each list gave on this run, or why it failed
 PORTFOLIO = "https://firestore.googleapis.com/v1/projects/kairos-portfolio/databases/(default)/documents/portfolio/main"
 AGENT = {"User-Agent": "kairos-job-radar/1.0 (personal job search)", "Accept": "application/json, text/plain, */*"}
 
@@ -49,18 +57,106 @@ def portfolio():
     return unwrap({"mapValue": {"fields": get_json(PORTFOLIO)["fields"]}})
 
 
-def public_list():
-    """The community list of Canadian tech internships."""
-    company = ""
-    for line in get(LIST).splitlines():
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if not line.startswith("|") or len(cells) < 5 or cells[0] in ("Company",) or set(cells[0]) <= set("-: "):
+def list_text(repo):
+    """Reads a list's README. For a list named by year, the newest year that exists wins."""
+    if "{year}" not in repo:
+        return get(f"https://raw.githubusercontent.com/{repo}/main/README.md")
+    this_year = datetime.now(ZoneInfo("America/Toronto")).year
+    for year in (this_year + 1, this_year, this_year - 1):
+        try:
+            return get(f"https://raw.githubusercontent.com/{repo.format(year=year)}/main/README.md", tries=1)
+        except urllib.error.HTTPError as error:
+            if error.code != 404:
+                raise
+    raise LookupError(f"no list found for {repo}")
+
+
+def when(value):
+    """Turns a list's posted date into YYYY-MM-DD: '3d', '2w', '5h', 'Today', 'Jan 2' or 'Dec 25, 2026'."""
+    value = re.sub(r"<[^>]+>|\*|^(first seen|posted|updated)\s+", "", str(value or "").strip(), flags=re.I).strip()
+    today = datetime.now(ZoneInfo("America/Toronto")).date()
+    m = re.fullmatch(r"(\d+)\s*(mo|m|h|d|w|y)\w*", value, re.I)
+    if m:
+        n, unit = int(m[1]), m[2].lower()
+        days = {"h": 0, "m": 0, "d": n, "w": 7 * n, "mo": 30 * n, "y": 365 * n}[unit]
+        return (today - timedelta(days=days)).isoformat()
+    if re.fullmatch(r"today|just now|new", value, re.I):
+        return today.isoformat()
+    m = re.fullmatch(r"([A-Za-z]{3})[a-z]*\.? (\d{1,2})", value)
+    months = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+    if m and m[1].lower() in months:
+        month, day = months.index(m[1].lower()) + 1, int(m[2])
+        year = today.year if (month, day) <= (today.month, today.day) else today.year - 1
+        return f"{year}-{month:02d}-{day:02d}"
+    return value
+
+
+def clean_link(link):
+    """Drops tracking tags so the same job is recognised wherever it was listed."""
+    parts = urllib.parse.urlsplit(link)
+    query = urllib.parse.urlencode([(k, v) for k, v in urllib.parse.parse_qsl(parts.query) if not k.lower().startswith("utm_")])
+    return urllib.parse.urlunsplit(parts._replace(query=query))
+
+
+def text_of(cell):
+    """A table cell without its links, pictures, bold marks or emoji."""
+    cell = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", cell)
+    cell = re.sub(r"<[^>]+>|\*\*|\\(?=[()])", "", cell)
+    return re.sub(r"[^\w\s&.,:;'’()/+#@-]", "", cell).strip(" -")
+
+
+def read_list(name, repo):
+    """Every job row in one list. The table's header says which column is which."""
+    columns, section, company = {}, "", ""
+    for line in list_text(repo).splitlines():
+        if line.startswith("#"):
+            if re.match(r"##\s", line):   # the big headings say internship or new grad, the small ones only the field
+                section = line.lower()
             continue
-        company = company if cells[0] == "↳" else re.sub(r"\[([^\]]+)\]\([^)]*\)|\*", r"\1", cells[0])
-        link = re.search(r"\]\((https://(?!img\.)[^)\s]+)\)\s*$", cells[3])
-        if link:
-            yield {"title": cells[1], "company": company, "place": cells[2] + ", Canada", "link": link[1],
-                   "posted": cells[4], "employment": "Intern", "source": "list"}
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if set("".join(cells)) <= set("-: "):
+            continue
+        if text_of(cells[0]).lower() == "company" and len(cells) >= 4:
+            columns = {text_of(c).lower(): i for i, c in enumerate(cells)}
+            continue
+        if not columns or len(cells) < len(columns):
+            continue
+        col = lambda *names: next((cells[columns[n]] for n in names if n in columns), "")
+        links = re.findall(r"\]\((https://(?!img\.)[^)\s]+)\)", col("apply"))
+        if not links:   # archived or closed
+            continue
+        first = text_of(cells[0])
+        company = company if first in ("↳", "") else first
+        intern = "intern" in section or "co-op" in section
+        title = text_of(col("role", "position", "title"))
+        levelled = re.search(r"\b(II|III|IV|[2-5]|lead|staff|principal|manager|architect|director|head|intermediate|mid|premier|officer|experienced)\b", title, re.I)
+        early = ("new grad" in section or "entry" in section or "junior" in section or name == "zapply") and not levelled
+        yield {"title": title, "company": company,
+               "place": (lambda p: p if re.search(r"canada", p, re.I) else (p + ", Canada").lstrip(", "))(text_of(col("location"))), "link": clean_link(links[-1]),
+               "posted": when(col("posted", "date posted", "age")), "employment": "Intern" if intern else "",
+               "early": early and not intern, "source": name}
+
+
+def public_list():
+    """All the community lists together. One list failing never stops the others."""
+    LIST_REPORT.clear()
+    seen, gave = set(), 0
+    for name, repo in LISTS.items():
+        try:
+            found = list(read_list(name, repo))
+            LIST_REPORT[name] = len(found)
+        except Exception as error:
+            LIST_REPORT[name] = f"failed: {error}"[:90]
+            continue
+        for row in found:
+            if row["link"] not in seen:
+                seen.add(row["link"])
+                gave += 1
+                yield row
+    if not gave and LIST_REPORT and all(isinstance(v, str) for v in LIST_REPORT.values()):
+        raise RuntimeError("every list failed")
 
 
 def requisition(link):

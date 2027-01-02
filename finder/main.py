@@ -205,17 +205,19 @@ def run(now=None):
             fresh.append(job)
 
     still_listed = {j["link"] for j in listed}
+    read_ok = {name for name, count in sources.LIST_REPORT.items() if isinstance(count, int) and count > 0}
     list_ok = isinstance(report.get("list"), int) and report["list"] > 0
     if list_ok:
-        for j in listed:
-            for k in jobs.values():
-                if k["link"] == j["link"]:
-                    k["listed"] = True
+        by_link = {j["link"]: j.get("source", "list") for j in listed}
+        for k in jobs.values():
+            if k["link"] in by_link:
+                k["listed"] = by_link[k["link"]]
     cutoff = (today - timedelta(days=KEEP_DAYS)).isoformat()
     kept = [j for j in jobs.values()
             if not (j["deadline"] and j["deadline"] < today.isoformat())
             and (j["posted"] or j["found"][:10]) >= cutoff
-            and not (list_ok and j.get("listed") and j["link"] not in still_listed)]
+            and not (list_ok and j.get("listed") and j["link"] not in still_listed
+                     and ("negarprh" if j["listed"] is True else j["listed"]) in read_ok)]
     kept.sort(key=lambda j: (j["found"], j["posted"]), reverse=True)
     kept = kept[:MOST_JOBS]
 
@@ -231,7 +233,7 @@ def run(now=None):
     state["waiting"] = waiting
 
     save(kept, {"checked": stamp, "paused": False, "sources": {"working": sum(isinstance(v, int) for v in report.values()), "total": len(report)}, "alerts": known_devices(old.get("alerts"))}, state)
-    for name, count in report.items():
+    for name, count in {**{f"list/{k}": v for k, v in sources.LIST_REPORT.items()}, **report}.items():
         print(f"{name}: {count}")
     print(f"{len(fresh)} new, {len(kept)} on the radar")
     return fresh
