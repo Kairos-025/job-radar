@@ -179,6 +179,12 @@ function card(j) {
   if (!j.yes.length && !j.no.length) a.append(el("p", "", "The skills weren't in the listing. Open the posting to see them."));
   const notes = [j.note, j.degree && "Check the degree requirement before you apply.", j.transcript && "Asks for a transcript.", j.returning && "You must be returning to school after the term."].filter(Boolean).join(" ");
   if (notes) a.append(el("p", "", notes));
+  // hidden text or instructions aimed at AI: shown as a warning, and the resume writer never follows them
+  for (const t of (Array.isArray(j.traps) ? j.traps : []).slice(0, 4)) {
+    const w = el("p", "trap"), b = el("b", "", t.kind === "apply" ? "When you apply: " : t.kind === "hidden" ? "Hidden text in this posting: " : "Instruction aimed at AI: ");
+    w.append(icon(t.kind === "apply" ? "assignment" : "visibility"), b, "\u201c" + String(t.text || "").slice(0, 220) + "\u201d", t.kind === "apply" ? "" : " Your resume will not follow it.");
+    a.append(w);
+  }
   const act = el("div", "actions");
   if (safe(j.link)) act.append(link("btn solid", "Open posting", "open_in_new", j.link));
   if (!INSIDE_CLAUDE) act.append(button("btn", "Make resume", "description", () => { location.hash = "resume-" + j.id; }));

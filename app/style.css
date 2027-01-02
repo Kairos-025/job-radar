@@ -389,3 +389,8 @@ a.now-item:hover { border-color: var(--fg); transform: translateY(-2px); }
   .r-frame { border: 0; border-radius: 0; height: auto !important; overflow: visible; }
   .sheet { transform: none !important; }
 }
+
+/* warnings about hidden instructions in a posting */
+.trap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font-size: .9rem; line-height: 1.5; padding: 10px 12px; border: 1px dashed currentColor; border-radius: 10px; opacity: .9; }
+.trap .material-symbols-outlined, .trap svg { align-self: center; font-size: 18px; width: 18px; height: 18px; }
+.trap b { font-weight: 600; }
