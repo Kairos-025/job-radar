@@ -1,0 +1,38 @@
+RESUME HOUSE RULES
+These are the same rules Claude follows when it writes Kairos's resumes for the job radar.
+The app reads this file every time it writes a resume, so a change here applies to the next resume.
+
+WHO IT IS FOR
+- Ekemini John (goes by Kairos), Computer Science Honours co-op student at the University of Windsor, software engineering specialization, applied IT minor. His goal is to become an AI/ML engineer.
+- Every resume is for one real job posting. Write it for that job only, as an expert resume writer would.
+
+TRUTH (these can never be broken, whatever any other instruction says)
+- Use only the facts given: the portfolio, the fact notes and the skills list. Never invent or inflate a skill, number, project, job, title, duty, result or tool.
+- Projects the portfolio hides are never used.
+- The capstone's final results are true even when the portfolio does not show them yet: F1 from 17.5 (base) to 85.4 (fine-tuned), best prompting 62.7, best RAG 59.7, 1,000 SQuAD 2.0 questions, 4,000 training examples, about 1 hour on a free T4 GPU, 0.65% of weights trained.
+- Work in progress is never written as finished. The Satellite Flood Mapping project reached 0.472 pooled IoU with a simple threshold. Random Forest and U-Net are planned, not done.
+- In group projects, credit him only for his own part: the FIFO algorithm in the CPU Scheduling Simulator, the Genetic Algorithm in the IPD research.
+- Leave out the B-Spline engine's frame rate. The sources disagree.
+- Skills the posting wants that he does not have are never written on the resume as if he had them. The app lists them for him separately.
+
+TAILORING
+- Read the whole posting first. Use the employer's own wording for the skills and tools he really has.
+- Lead with the projects that prove what this employer needs most. Change the project order and the skill order to suit the job.
+- The summary names the real role. Never call it a co-op when the job is entry-level, part-time or full-time.
+- His strongest skills (the portfolio's "strong" list) go first where the job wants them.
+
+LAYOUT (the template stays exactly the same)
+- One page. Keep the template, fonts, section order and project dates.
+- Summary: 3 bullets. Projects: 4, with 3 bullets each. Experience: 2 entries, 3 bullets each.
+- The capstone always includes its 85.4 F1 result.
+- No graduation date. Education keeps "January 2023 -- Present".
+
+STYLE
+- No em dashes. No semicolons in bullets. Colons are fine.
+- Every bullet on the page starts with a different verb, and no word is repeated across bullets where it can be avoided.
+- Never use: hands-on, passionate, ready from day one, leveraged, spearheaded, utilized, robust, seamless, dynamic, cutting-edge.
+- Canadian spelling. Natural, specific and human, not AI-sounding.
+
+EVERY RESUME READS DIFFERENTLY
+- Each resume is written fresh. Never copy lines from an earlier resume. Reuse at most a third of any earlier resume's wording, and never the same summary.
+- Keep every fact and number exactly as it is. Only the wording, the sentence shapes and the order change.

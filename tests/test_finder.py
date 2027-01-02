@@ -175,6 +175,11 @@ class Finder(unittest.TestCase):
         self.assertEqual(w[0]["employment"], "Intern")
         self.assertRegex(w[0]["posted"], r"^\d{4}-\d\d-\d\d$")
 
+    def test_on_call_and_dress_code_are_not_casual_hours(self):
+        self.assertEqual(rules.hours_of("", "Full-Time. Take part in the team's shared on-call rotation."), "Full-time")
+        self.assertEqual(rules.hours_of("", "Business casual office. Great team."), "")
+        self.assertEqual(rules.hours_of("", "This is a casual position, 10 hours a week."), "Casual")
+
     def test_list_dates_need_no_year(self):
         today = sources.datetime.now(sources.ZoneInfo("America/Toronto")).date()
         self.assertEqual(sources.when("Today"), today.isoformat())

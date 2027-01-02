@@ -1,4 +1,4 @@
-import { write } from "./ai.js";
+import { write, instructions } from "./ai.js";
 
 /* Writes a one-page resume for one job. With a Gemini key saved, ai.js writes every line fresh.
    Without one, or when the AI can't be reached, the writer below does it.
@@ -202,7 +202,7 @@ function keep(saved, id, r) {
 }
 async function writeFresh(job, folio, extra, ui, posting, step) {
   const { saved } = ui, past = saved.get("lines", []), base = plan(job, folio, extra, bank, ui, {}, "ai" + Date.now()), b = base.brief;
-  const d = await write(saved.get("ai", ""), { ...b, job, missing: job.no, posting: posting || (job.needs || []).join("\n"), past, vocab: ui.vocab }, step);
+  const d = await write(saved.get("ai", ""), { ...b, ...(await instructions()), job, missing: job.no, posting: posting || (job.needs || []).join("\n"), past, vocab: ui.vocab }, step);
   const r = { ...base, ai: true, brief: undefined, summaryKeys: undefined, summary: d.summary,
     projects: d.projects.map(p => { const f = b.projects.find(x => x.name === p.name); return { title: p.name, date: f.date, stack: f.stack, bullets: p.bullets }; }),
     work: base.work.map(w => ({ ...w, bullets: d.work.find(x => x.name === w.title).bullets })),

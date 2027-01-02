@@ -1,5 +1,5 @@
-const CACHE = "radar-17";
-const SHELL = ["./", "index.html", "style.css", "app.js", "icons.js", "resume.js", "ai.js", "data/extra.json", "data/bank.json", "data/template.txt", "images/squiggles.png", "images/icon-192.png"];
+const CACHE = "radar-18";
+const SHELL = ["./", "index.html", "style.css", "app.js", "icons.js", "resume.js", "ai.js", "data/extra.json", "data/bank.json", "data/template.txt", "data/resume-prompt.txt", "data/my-prompt.txt", "images/squiggles.png", "images/icon-192.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "no-cache" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("radar-") && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

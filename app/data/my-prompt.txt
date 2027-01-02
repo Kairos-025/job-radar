@@ -1,0 +1,6 @@
+MY OWN RESUME INSTRUCTIONS
+Write your own rules for the resume writer below this line, one per line. It reads them every time it writes a resume.
+Your rules win over the house rules, except the TRUTH rules: nothing untrue ever goes on a resume.
+Lines that start with # are notes to yourself and are not sent to the AI.
+
+# Example (delete the # to use it): Put the AI-Powered Fraud Detection Platform first for any data or AI job.

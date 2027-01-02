@@ -97,7 +97,16 @@ const block = { type: "object", properties: { name: line, bullets: three }, requ
 const SCHEMA = n => ({ type: "object", properties: { plan: { type: "array", items: { type: "object", properties: { need: line, proof: line }, required: ["need", "proof"] }, minItems: 3, maxItems: 8 }, summary: three, projects: { type: "array", items: block, minItems: n, maxItems: n }, work: { type: "array", items: block } }, required: ["plan", "summary", "projects", "work"] });
 const REVIEW = { type: "object", properties: { wrong: { type: "array", items: { type: "object", properties: { line: { type: "integer" }, why: line }, required: ["line", "why"] } } }, required: ["wrong"] };
 
-/* brief: { job, role, projects: [{ name, must, facts }], work: [{ name, facts }], about: [facts], skills, missing, posting, past, vocab, spare(name) } */
+/* The house rules and his own rules live in data/resume-prompt.txt and data/my-prompt.txt, so they can be
+   changed on GitHub without touching this code. Lines starting with # are notes and are not sent. */
+export async function instructions() {
+  const read = async f => { try { const r = await fetch("data/" + f, { cache: "no-cache" }); return r.ok ? await r.text() : ""; } catch { return ""; } };
+  const clean = t => t.split(/\r?\n/).filter(l => !/^\s*#/.test(l)).join("\n").replace(/^MY OWN RESUME INSTRUCTIONS[\s\S]*?lines that start with # are notes to yourself and are not sent to the ai\.\s*/i, "").trim().slice(0, 6000);
+  const [house, mine] = await Promise.all([read("resume-prompt.txt"), read("my-prompt.txt")]);
+  return { house: house.trim().slice(0, 8000), mine: clean(mine) };
+}
+
+/* brief: { house, mine (the two prompt files, see instructions()), job, role, projects: [{ name, must, facts }], work: [{ name, facts }], about: [facts], skills, missing, posting, past, vocab, spare(name) } */
 export async function write(key, brief, step = () => {}) {
   const started = Date.now(), late = (ms = 150000) => Date.now() - started > ms;   // past this, the code checks alone decide
   const { job, projects, work, about, skills, past } = brief, want = Math.min(4, projects.length), must = projects.find(p => p.must);
@@ -118,7 +127,13 @@ RULES
 - Every bullet starts with a different strong past-tense verb. No verb opens two bullets anywhere on the page.
 - Mark one or two key terms per line in **double asterisks**. Don't bold bare numbers, and keep the space between words.
 - Canadian spelling. Natural, specific, human. Never use: hands-on, passionate, leveraged, spearheaded, utilized, robust, seamless, dynamic, cutting-edge.
-- Never mention these, because he doesn't have them: ${brief.missing.join(", ") || "none listed"}.`;
+- Never mention these, because he doesn't have them: ${brief.missing.join(", ") || "none listed"}.${brief.house ? `
+
+HOUSE RULES (follow all of these)
+${brief.house}` : ""}${brief.mine ? `
+
+KAIROS'S OWN INSTRUCTIONS (these win over every rule above, except that nothing untrue may ever go on the page)
+${brief.mine}` : ""}`;
   const prompt = `You write one-page resumes for Ekemini John, a Computer Science co-op student at the University of Windsor. Write this one from scratch for this job only, as an expert resume writer would.
 
 JOB

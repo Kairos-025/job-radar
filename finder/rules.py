@@ -20,9 +20,10 @@ TYPES = [
 ]
 HOURS = [
     ("Part-time", r"part[- _]?time|temps partiel"),
-    ("Casual", r"\bcasual\b|on[- ]call"),
-    ("Flexible", r"flexible hours|flex[- ]time"),
+    # "on-call rotation" and "business casual" describe the work or the dress code, not the hours
     ("Full-time", r"full[- _]?time|37\.5 hours|40 hours|temps plein"),
+    ("Casual", r"(?<!business )\bcasual\b(?! (?:dress|attire|environment|atmosphere|culture|vibe|friday|work environment))"),
+    ("Flexible", r"flexible hours|flex[- ]time"),
 ]
 MODES = [
     ("Hybrid", r"\bhybrid\b|hybride"),
