@@ -98,6 +98,7 @@ function matchAll() {
     j.fit = wanted.length ? Math.round(100 * j.yes.length / wanted.length) : null;
     j.score = wanted.length ? j.yes.length / wanted.length * Math.min(1, .55 + wanted.length * .09) + .04 * j.yes.filter(strongIn).length : 0;
     j.status = INSIDE_CLAUDE ? (j.status || "") : (marks[j.id] || "");
+    j.season = seasonOf(j.start);
   }
 }
 
@@ -107,17 +108,27 @@ const GROUPS = [
   ["hours", "Hours", ["Full-time", "Part-time"]],
   ["mode", "Where", ["Remote", "Hybrid", "On-site"]],
   ["field", "Field", []],
-  ["start", "Starts", []],
+  ["season", "Starts", []],
   ["status", "Progress", ["Applied", "Not for me"]]
 ];
 const search = j => [j.title, j.company, j.place, j.type, j.hours, j.mode, j.field, j.start, ...j.yes, ...j.no].join(" ").toLowerCase();
 const passes = (j, skip) => GROUPS.every(([k]) => k === skip || !on[k] || j[k] === on[k]) && (on.status || skip === "status" || j.status !== "Not for me");
 function valuesOf(key, base) {
   const extraValues = [...new Set(jobs.map(j => j[key]).filter(Boolean))].filter(v => !base.includes(v));
-  extraValues.sort(key === "start" ? (a, b) => when(a) - when(b) : undefined);
+  extraValues.sort(key === "season" ? (a, b) => soonest(a) - soonest(b) : undefined);
   return [...base, ...extraValues];
 }
-const when = s => { const [a, y] = s.split(" "); return Number(y || 0) * 12 + ({ Winter: 0, January: 0, Spring: 3, May: 4, Summer: 4, Fall: 8, September: 8 }[a] ?? 11); };
+/* Starts: grouped by season with no year, plus the jobs that don't say, so the filter stays broad */
+const SEASON_OF = { winter: "Winter", spring: "Spring", summer: "Summer", fall: "Fall", autumn: "Fall" };
+const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+function seasonOf(start) {
+  const word = String(start || "").trim().split(/\s+/)[0].toLowerCase();
+  if (SEASON_OF[word]) return SEASON_OF[word];
+  const m = MONTH_NAMES.findIndex(n => n.startsWith(word.slice(0, 3)) && word.length >= 3);
+  return m < 0 ? "Not stated" : m < 4 ? "Winter" : m < 8 ? "Summer" : "Fall";
+}
+// The season that comes round first is listed first. "Not stated" always goes last.
+const soonest = s => s === "Not stated" ? 99 : (({ Winter: 0, Spring: 3, Summer: 4, Fall: 8 }[s] - new Date().getMonth() + 12) % 12);
 
 function drawFilters() {
   const box = $("filters"); box.replaceChildren();
